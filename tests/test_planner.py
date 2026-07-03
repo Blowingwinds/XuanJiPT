@@ -83,12 +83,9 @@ def test_plan_from_route_generates_valid_basic_dag_from_defaults() -> None:
     assert dag["selected_route_id"] == "route_basic_exposure_assessment"
     assert len(_nodes_by_level(dag, "Goal")) == 1
     assert {node["technique_id"] for node in _nodes_by_level(dag, "Technique")} == {
-        "host_discovery",
-        "port_discovery",
-        "service_discovery",
-        "web_information_discovery",
-        "cve_lookup",
-        "report_summary",
+        "T1595",
+        "T1592.002",
+        "T1595.002",
     }
     assert all(node["operator_id"].startswith("op_") for node in _nodes_by_level(dag, "Action"))
     _validate(dag)
@@ -98,31 +95,26 @@ def test_plan_from_route_uses_tactic_grouped_selection() -> None:
     request = _basic_request()
     request["selected_techniques_by_tactic"] = [
         {
-            "tactic_id": "reconnaissance",
-            "selected_techniques": ["host_discovery"],
-        },
-        {
-            "tactic_id": "report",
-            "selected_techniques": ["report_summary"],
+            "tactic_id": "TA0043",
+            "selected_techniques": ["T1595"],
         },
     ]
 
     dag = _plan(request, _route("route_basic_exposure_assessment"))
 
     assert {node["technique_id"] for node in _nodes_by_level(dag, "Technique")} == {
-        "host_discovery",
-        "report_summary",
+        "T1595",
     }
     assert {node["operator_id"] for node in _nodes_by_level(dag, "Action")} == {
         "op_host_discovery",
-        "op_report_summary",
+        "op_port_scan",
     }
     _validate(dag)
 
 
 def test_plan_from_route_rejects_flat_selected_techniques_only() -> None:
     request = _basic_request()
-    request["selected_techniques"] = ["host_discovery"]
+    request["selected_techniques"] = ["T1595"]
 
     with pytest.raises(ValueError, match="flat selected_techniques-only"):
         _plan(request, _route("route_basic_exposure_assessment"))
@@ -138,12 +130,12 @@ def test_plan_from_route_expands_execution_dependencies_to_action_edges() -> Non
     action_by_operator = {
         node["operator_id"]: node["node_id"]
         for node in _nodes_by_level(dag, "Action")
-        if node["operator_id"] in {"op_host_discovery", "op_port_scan"}
+        if node["operator_id"] in {"op_port_scan", "op_service_fingerprint"}
     }
 
     assert (
-        action_by_operator["op_host_discovery"],
         action_by_operator["op_port_scan"],
+        action_by_operator["op_service_fingerprint"],
     ) in action_edges
 
 
@@ -182,8 +174,8 @@ def test_plan_from_route_sets_high_risk_actions_to_waiting_approval_when_allowed
         ],
         "selected_techniques_by_tactic": [
             {
-                "tactic_id": "credential_risk_assessment",
-                "selected_techniques": ["weak_credential_check"],
+                "tactic_id": "TA0006",
+                "selected_techniques": ["T1110.001"],
             }
         ],
     }

@@ -91,7 +91,7 @@ tools:
     selection_profile:
       cost_score: 0.8
       safety_score: 0.9
-      output_quality: high_for_web_fingerprinting
+      output_quality: high_for_T1592_002_software_evidence
 
   - tool_id: nuclei_adapter
     name: Nuclei Adapter

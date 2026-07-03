@@ -52,9 +52,13 @@ operators:
     name: host_discovery
     display_name: 主机存活探测
     description: 判断授权范围内目标主机是否在线。
-    category: reconnaissance
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+      - TA0007
     mapped_techniques:
-      - host_discovery
+      - T1595
+      - T1018
     required_inputs:
       - host
     optional_inputs:
@@ -85,9 +89,13 @@ operators:
     name: port_scan
     display_name: 端口状态识别
     description: 对授权目标执行端口状态识别，发现开放 TCP 端口。
-    category: discovery
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+      - TA0007
     mapped_techniques:
-      - port_discovery
+      - T1595
+      - T1046
     required_inputs:
       - host
     optional_inputs:
@@ -120,9 +128,13 @@ operators:
     name: service_fingerprint
     display_name: 服务指纹识别
     description: 识别目标开放端口对应的服务名称、版本和 banner 信息。
-    category: discovery
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+      - TA0007
     mapped_techniques:
-      - service_discovery
+      - T1592.002
+      - T1046
     required_inputs:
       - host
       - port
@@ -159,10 +171,11 @@ operators:
     name: web_title
     display_name: Web 标题识别
     description: 获取授权 Web 服务页面标题。
-    category: web_fingerprinting
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
     mapped_techniques:
-      - web_information_discovery
-      - web_title_detection
+      - T1592.002
     required_inputs:
       - url
     optional_inputs:
@@ -192,10 +205,11 @@ operators:
     name: web_header_analysis
     display_name: Web 响应头分析
     description: 获取并分析授权 Web 服务响应头。
-    category: web_fingerprinting
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
     mapped_techniques:
-      - web_information_discovery
-      - web_header_analysis
+      - T1592.002
     required_inputs:
       - url
     optional_inputs:
@@ -225,10 +239,11 @@ operators:
     name: web_tech_stack
     display_name: Web 技术栈识别
     description: 根据页面和响应头线索识别 Web 技术栈。
-    category: web_fingerprinting
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
     mapped_techniques:
-      - web_information_discovery
-      - web_tech_stack_identification
+      - T1592.002
     required_inputs:
       - url
     optional_inputs:
@@ -260,9 +275,11 @@ operators:
     name: tls_certificate
     display_name: TLS 证书信息提取
     description: 提取授权 TLS 服务的证书主体、签发者、有效期和 SAN 信息。
-    category: web_fingerprinting
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
     mapped_techniques:
-      - tls_certificate_inspection
+      - T1596.003
     required_inputs:
       - host
       - port
@@ -300,9 +317,11 @@ operators:
     name: cve_lookup
     display_name: 已知漏洞库匹配
     description: 根据服务名称和版本信息匹配本地 CVE 或漏洞知识库。
-    category: vulnerability_analysis
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
     mapped_techniques:
-      - cve_lookup
+      - T1595.002
     required_inputs:
       - service_name
       - version
@@ -335,9 +354,11 @@ operators:
     name: config_risk_check
     display_name: 配置风险检查
     description: 基于已识别服务信息进行低风险配置风险规则检查。
-    category: vulnerability_analysis
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
     mapped_techniques:
-      - config_risk_check
+      - T1595.002
     required_inputs:
       - service_name
     optional_inputs:
@@ -367,9 +388,11 @@ operators:
     name: asset_type_classification
     display_name: 资产类型分类
     description: 基于端口和服务线索对资产类型进行分类。
-    category: discovery
+    category: TA0007
+    attack_tactic_ids:
+      - TA0007
     mapped_techniques:
-      - asset_type_classification
+      - T1046
     required_inputs:
       - services
     optional_inputs:
@@ -397,9 +420,11 @@ operators:
     name: service_role_classification
     display_name: 服务角色分类
     description: 基于服务指纹对服务角色进行分类。
-    category: discovery
+    category: TA0007
+    attack_tactic_ids:
+      - TA0007
     mapped_techniques:
-      - service_role_classification
+      - T1046
     required_inputs:
       - services
     optional_inputs:
@@ -427,9 +452,11 @@ operators:
     name: asset_inventory_summary
     display_name: 资产清单汇总
     description: 汇总资产发现和分类结果。
-    category: report
+    category: TA0007
+    attack_tactic_ids:
+      - TA0007
     mapped_techniques:
-      - asset_inventory_summary
+      - T1046
     required_inputs:
       - assets
     optional_inputs:
@@ -459,9 +486,9 @@ operators:
     name: report_summary
     display_name: 报告汇总
     description: 汇总 Action 结果并生成阶段报告数据。
-    category: report
-    mapped_techniques:
-      - report_summary
+    operator_type: reporting
+    category: local_reporting
+    mapped_techniques: []
     required_inputs:
       - action_results
     optional_inputs:
@@ -491,9 +518,11 @@ operators:
     name: weak_credential_check
     display_name: 弱凭据风险检查
     description: 高风险模板占位，一阶段不自动执行。
-    category: credential_risk
+    category: TA0006
+    attack_tactic_ids:
+      - TA0006
     mapped_techniques:
-      - weak_credential_check
+      - T1110.001
     required_inputs:
       - host
       - port
@@ -524,9 +553,11 @@ operators:
     name: default_credential_check
     display_name: 默认凭据检查
     description: 高风险模板占位，一阶段不自动执行。
-    category: credential_risk
+    category: TA0006
+    attack_tactic_ids:
+      - TA0006
     mapped_techniques:
-      - default_credential_check
+      - T1110.001
     required_inputs:
       - host
       - port

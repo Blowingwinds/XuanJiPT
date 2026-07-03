@@ -36,10 +36,15 @@ def test_operator_registry_queries_by_technique() -> None:
     data = load_yaml("data/operator_templates.yaml")
     registry = OperatorRegistry.from_dicts(data["operators"])
 
-    operators = registry.for_technique("web_information_discovery")
+    operators = registry.for_technique("T1592.002")
     operator_ids = {operator.operator_id for operator in operators}
 
-    assert operator_ids == {"op_web_title", "op_web_header_analysis", "op_web_tech_stack"}
+    assert operator_ids == {
+        "op_service_fingerprint",
+        "op_web_title",
+        "op_web_header_analysis",
+        "op_web_tech_stack",
+    }
 
 
 def test_operator_registry_static_rules_pass_for_current_templates() -> None:

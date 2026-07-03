@@ -4,12 +4,13 @@ description: Report generation rules for phase-one demonstration output.
 
 output:
   enabled: true
-  default_format: markdown
+  default_format: pdf
   supported_formats:
     - markdown
     - json
+    - pdf
   output_dir: outputs
-  default_filename: report.md
+  default_filename: report.pdf
   include_generation_timestamp: true
 
 sections:
@@ -43,4 +44,3 @@ redaction:
     - authorization
     - cookie
     - set-cookie
-

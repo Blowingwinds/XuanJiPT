@@ -106,7 +106,7 @@ def _validate_operator_required_fields(
         errors.append("operator_id is empty")
     if not operator.name:
         errors.append(f"{operator.operator_id}: name is empty")
-    if not operator.mapped_techniques:
+    if not operator.mapped_techniques and operator.raw.get("operator_type") != "reporting":
         errors.append(f"{operator.operator_id}: mapped_techniques is empty")
     if not operator.outputs:
         errors.append(f"{operator.operator_id}: outputs is empty")

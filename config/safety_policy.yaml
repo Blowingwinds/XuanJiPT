@@ -23,11 +23,10 @@ risk:
 
 actions:
   allow_categories:
-    - reconnaissance
-    - discovery
-    - web_fingerprinting
-    - vulnerability_analysis
-    - report
+    - TA0043
+    - TA0007
+    - TA0006
+    - local_reporting
   deny_categories:
     - persistence
     - destructive_operation
@@ -41,4 +40,3 @@ llm:
   allow_new_route_ids: false
   allow_new_techniques: false
   allow_new_operator_ids: false
-

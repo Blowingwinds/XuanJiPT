@@ -1,7 +1,7 @@
 # 玄机 XuanJiPT Development Progress
 
-Date: 2026-06-30
-Workspace: `C:\ptprojects`
+Date: 2026-07-03
+Workspace: `C:\XuanJiPT`
 
 ## Project Goal
 
@@ -91,7 +91,7 @@ Last full test run:
 
 ```text
 python -m pytest
-66 passed
+98 passed
 ```
 
 New tests added this session:
@@ -100,6 +100,20 @@ New tests added this session:
   - 12 tests for route selection, Technique selection, DAG structure, dependencies, tools, scope, and approval.
 - `tests/test_planner.py`
   - 7 tests for basic route planning, grouped Technique selection, legacy format rejection, dependency expansion, web route planning, disabled route rejection, and high-risk approval state.
+- `tests/test_scheduler.py`
+  - 9 tests for ready Action selection, dependency gating, waiting approval exclusion, running Action capacity, edge-based dependencies, max parallel limits, non-Action filtering, and pending Action release.
+- `tests/test_execution_loop.py`
+  - 4 tests for one execution tick, MockAdapter result storage, dependency release after success, waiting approval exclusion, and failed adapter result recording.
+- `tests/test_orchestrator.py`
+  - 3 tests for basic example orchestration, web example orchestration, and validation failure preventing execution.
+- `tests/test_report_generator.py`
+  - 3 tests for safe report lines, PDF file generation, parent directory creation, and validation-failed PDF output.
+- `tests/test_approval.py`
+  - 8 tests for approved/rejected/hold decisions, unknown Actions, invalid decisions, reviewer/reason requirements, and audit events.
+- `tests/test_route_selector.py`
+  - Added explicit disabled-route selection coverage when `allow_disabled_routes` and `allowed_route_ids` are both present.
+- `tests/test_orchestrator.py`
+  - Added approval-before-execution coverage for approved and rejected high-risk Actions.
 
 ## Important Current Interfaces
 
@@ -128,41 +142,120 @@ validate_ptt_dag(...)
 
 `validate_ptt_dag` should be called before scheduler / adapter use.
 
-## Suggested Next Step
+### Scheduler
 
-Implement:
-
-```text
-ptt_orchestrator/core/scheduler.py
+```python
+ready_actions(dag, execution_policy=execution_policy)
 ```
 
-Recommended scope:
+Returns schedulable Action node dictionaries without mutating the DAG or executing tools.
 
-- Select ready Action nodes from a validated PTT-DAG.
-- Only schedule nodes with `level == "Action"`.
-- Respect `config/execution_policy.yaml`:
+Implemented scope:
+
+- Selects ready Action nodes from a validated PTT-DAG.
+- Only schedules nodes with `level == "Action"`.
+- Respects `config/execution_policy.yaml`:
   - `scheduler.ready_status`
   - `scheduler.max_parallel_actions`
   - `scheduler.dependency_success_status`
-  - `scheduler.terminal_statuses`
-- Do not schedule `waiting_approval`.
-- Do not execute tools yet.
-- Use Action `depends_on` or `depends_on` edges to determine readiness.
+- Does not schedule `waiting_approval`.
+- Does not execute tools.
+- Uses both Action `depends_on` fields and `depends_on` edges to determine readiness.
+- Counts already `running` Actions against the parallel capacity.
 
-Add:
+### Execution Loop / Blackboard
 
-```text
-tests/test_scheduler.py
+```python
+run_execution_tick(
+    dag,
+    adapter=MockAdapter(),
+    blackboard=blackboard,
+    execution_policy=execution_policy,
+)
 ```
 
-Suggested tests:
+Implemented scope:
 
-- Action with no dependencies and `ready` status is schedulable.
-- Action with unmet dependencies is not schedulable.
-- Action becomes schedulable when dependencies have `success` status.
-- `waiting_approval` is never schedulable.
-- `max_parallel_actions` is enforced.
-- Non-Action nodes are ignored.
+- Calls Scheduler to select ready Actions.
+- Marks selected Actions as `running` before adapter handoff.
+- Uses the supplied Adapter; current tests use `MockAdapter`.
+- Converts adapter results into Action `success` / `failed` status updates.
+- Stores Action results in `Blackboard.action_results`.
+- Records timestamped Action events in `Blackboard.events`.
+- Leaves `waiting_approval` Actions untouched.
+- Allows dependency release on subsequent ticks after upstream Action success.
+
+### Orchestrator
+
+```python
+run_mock_assessment("examples/input_basic_assessment.json", approvals={...})
+```
+
+Implemented scope:
+
+- Loads request, config, route templates, technique mappings, operator templates, and tools.
+- Selects a route with `select_route`.
+- Generates a PTT-DAG with `plan_from_route`.
+- Calls `validate_ptt_dag` before execution.
+- Applies explicit approval decisions after validation and before mock execution.
+- Runs mock execution ticks only when validation passes.
+- Releases pending Actions when dependencies reach `success`.
+- Returns a structured summary with route, validation, status counts, result ids, node count, and edge count.
+- Rejects invalid generated DAGs before any mock execution.
+
+### Approval Engine
+
+```python
+apply_approval_decision(
+    dag,
+    action_id,
+    decision,
+    reviewer=reviewer,
+    reason=reason,
+    blackboard=blackboard,
+    approval_policy=approval_policy,
+)
+```
+
+Implemented scope:
+
+- Only processes Action nodes currently in `waiting_approval`.
+- Supports policy-defined `approved`, `rejected`, and `hold` decisions.
+- Maps `approved -> ready`, `rejected -> skipped`, and `hold -> waiting_approval`.
+- Enforces reviewer and reason requirements from `config/approval_policy.yaml`.
+- Records approval audit events in `Blackboard.events`.
+- Keeps Scheduler and Execution Loop free of approval decisions.
+- Allows disabled high-risk routes only when both `allow_disabled_routes` and matching `allowed_route_ids` are explicit.
+
+### PDF Report Generator
+
+```python
+write_pdf_report(summary, "outputs/report.pdf")
+```
+
+Implemented scope:
+
+- Builds a safe text summary from orchestrator output.
+- Writes a basic PDF file without external runtime dependencies.
+- Uses PDF as the default report format in `config/report_policy.yaml`.
+- Omits raw adapter output and sensitive execution details.
+- Redacts forbidden terms such as command, payload, and exploit from report lines.
+- Supports validation-failed summaries without exposing out-of-scope targets.
+
+CLI:
+
+```text
+python -m ptt_orchestrator.app --input examples/input_basic_assessment.json --output outputs/report.pdf
+```
+
+## Suggested Next Step
+
+Improve approval operations:
+
+- Add CLI/API input for approval decision files.
+- Add approval event summaries to report output later.
+- Add optional approval record persistence/export.
+- Add tests for invalid approval files and partial approval batches.
 
 ## Files Changed In This Session
 
@@ -170,4 +263,17 @@ Suggested tests:
 - `ptt_orchestrator/core/planner.py`
 - `tests/test_validator.py`
 - `tests/test_planner.py`
+- `ptt_orchestrator/core/scheduler.py`
+- `tests/test_scheduler.py`
+- `ptt_orchestrator/core/blackboard.py`
+- `ptt_orchestrator/core/execution_loop.py`
+- `tests/test_execution_loop.py`
+- `ptt_orchestrator/core/orchestrator.py`
+- `tests/test_orchestrator.py`
+- `ptt_orchestrator/outputs/report_generator.py`
+- `tests/test_report_generator.py`
+- `config/report_policy.yaml`
+- `ptt_orchestrator/app.py`
+- `ptt_orchestrator/core/approval.py`
+- `tests/test_approval.py`
 - `DEVELOPMENT_PROGRESS.md`

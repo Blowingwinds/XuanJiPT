@@ -2,6 +2,12 @@ from ptt_orchestrator.core.loaders import load_yaml
 from ptt_orchestrator.core.route_selector import extract_candidate_techniques
 
 
+ATTACK_TACTIC_NAMES = {
+    "TA0043": "Reconnaissance",
+    "TA0007": "Discovery",
+    "TA0006": "Credential Access",
+}
+
 REQUIRED_ROUTE_FIELDS = {
     "route_id",
     "name",
@@ -25,6 +31,10 @@ def _routes() -> list[dict]:
     return load_yaml("data/route_templates.yaml")["routes"]
 
 
+def _technique_profiles() -> dict:
+    return load_yaml("data/technique_operator_mapping.yaml")["technique_profiles"]
+
+
 def test_route_templates_have_required_fields() -> None:
     for route in _routes():
         missing = REQUIRED_ROUTE_FIELDS - set(route)
@@ -45,6 +55,23 @@ def test_execution_dependencies_reference_candidate_techniques() -> None:
         for dependency in route["execution_dependencies"]:
             assert dependency["from"] in candidates, route["route_id"]
             assert dependency["to"] in candidates, route["route_id"]
+
+
+def test_route_tactics_and_techniques_are_attack_aligned() -> None:
+    profiles = _technique_profiles()
+    for route in _routes():
+        for tactic in route["tactics"]:
+            tactic_id = tactic["tactic_id"]
+            assert tactic_id in ATTACK_TACTIC_NAMES, route["route_id"]
+            assert tactic["name"] == ATTACK_TACTIC_NAMES[tactic_id], route["route_id"]
+
+            for technique_id in tactic["candidate_techniques"]:
+                assert technique_id.startswith("T"), technique_id
+                assert technique_id in profiles, technique_id
+                profile = profiles[technique_id]
+                assert profile["attack_id"] == technique_id
+                assert profile["primary_tactic"] == tactic_id
+                assert profile["primary_tactic_name"] == ATTACK_TACTIC_NAMES[tactic_id]
 
 
 def test_enabled_routes_are_auto_executable_without_human_approval() -> None:

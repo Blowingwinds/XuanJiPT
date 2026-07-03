@@ -33,16 +33,21 @@ Implemented:
 - Operator registry and template consistency checks.
 - Rule-first PTT-DAG planner.
 - PTT-DAG validator.
+- Action scheduler readiness selection.
+- Safe MockAdapter / Blackboard execution tick.
+- Mock assessment orchestration entry point.
+- Safe PDF report generation.
+- Human approval engine for `waiting_approval` Actions.
 
 Current test status:
 
 ```text
 python -m pytest
-66 passed
+98 passed
 ```
 
-Next planned module:
+Generate a PDF report:
 
 ```text
-ptt_orchestrator/core/scheduler.py
+python -m ptt_orchestrator.app --input examples/input_basic_assessment.json --output outputs/report.pdf
 ```

@@ -33,9 +33,10 @@ routes: []
 ## Route Constraints
 
 - `route_id` must be unique.
+- `tactics[*].tactic_id` must be a MITRE ATT&CK tactic ID such as `TA0043`, and `tactics[*].name` must match the official ATT&CK tactic name.
+- `tactics[*].candidate_techniques` must contain only MITRE ATT&CK technique or sub-technique IDs such as `T1595` or `T1110.001`.
 - Enabled routes may be selected by default.
 - Disabled routes require explicit approval flow.
 - `default_selected_techniques` must be a subset of all route `candidate_techniques`.
 - `execution_dependencies.from` and `execution_dependencies.to` must reference candidate Technique IDs.
 - High-risk routes must not be auto executable.
-

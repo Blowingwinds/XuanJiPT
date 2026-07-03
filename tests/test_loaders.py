@@ -54,7 +54,8 @@ def test_load_yaml_reads_blackboard_policy() -> None:
 def test_load_yaml_reads_report_policy() -> None:
     policy = load_yaml("config/report_policy.yaml")
 
-    assert policy["output"]["default_format"] == "markdown"
+    assert policy["output"]["default_format"] == "pdf"
+    assert "pdf" in policy["output"]["supported_formats"]
     assert policy["sections"]["include_raw_tool_output"] is False
 
 

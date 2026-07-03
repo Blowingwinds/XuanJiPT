@@ -19,7 +19,11 @@ class RouteSelectionResult:
 
 def select_route(request: dict[str, Any], routes: list[dict[str, Any]]) -> RouteSelectionResult:
     allowed_route_ids = set(request.get("constraints", {}).get("allowed_route_ids", []))
-    enabled_routes = _enabled_routes(routes, allowed_route_ids=allowed_route_ids)
+    enabled_routes = _enabled_routes(
+        routes,
+        allowed_route_ids=allowed_route_ids,
+        allow_disabled_routes=bool(request.get("allow_disabled_routes")),
+    )
     if not enabled_routes:
         return RouteSelectionResult(route=None, reason="no_enabled_route")
 
@@ -60,8 +64,16 @@ def extract_candidate_techniques(route: dict[str, Any]) -> list[str]:
 def _enabled_routes(
     routes: list[dict[str, Any]],
     allowed_route_ids: set[str] | None = None,
+    allow_disabled_routes: bool = False,
 ) -> list[dict[str, Any]]:
-    enabled = [route for route in routes if route.get("enabled")]
+    if allow_disabled_routes and allowed_route_ids:
+        enabled = [
+            route
+            for route in routes
+            if route.get("enabled") or route.get("route_id") in allowed_route_ids
+        ]
+    else:
+        enabled = [route for route in routes if route.get("enabled")]
     if allowed_route_ids:
         enabled = [route for route in enabled if route.get("route_id") in allowed_route_ids]
     return enabled

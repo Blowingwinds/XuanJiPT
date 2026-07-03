@@ -34,9 +34,9 @@ Goal -> Tactic -> Technique -> Action
     "display_name": "{{route_display_name}}",
     "tactics": [
       {
-        "tactic_id": "reconnaissance",
+        "tactic_id": "TA0043",
         "display_name": "侦察",
-        "candidate_techniques": ["host_discovery"]
+        "candidate_techniques": ["T1595", "T1592.002", "T1595.002"]
       }
     ]
   },
@@ -69,14 +69,14 @@ Goal -> Tactic -> Technique -> Action
 {
   "selected_techniques_by_tactic": [
     {
-      "tactic_id": "reconnaissance",
-      "selected_techniques": ["host_discovery"],
+      "tactic_id": "TA0043",
+      "selected_techniques": ["T1595"],
       "reasoning_summary": "先确认授权目标是否存活。",
       "requires_human_approval": false
     },
     {
-      "tactic_id": "discovery",
-      "selected_techniques": ["port_discovery", "service_discovery"],
+      "tactic_id": "TA0043",
+      "selected_techniques": ["T1592.002", "T1595.002"],
       "reasoning_summary": "在目标存活后识别开放端口和服务指纹。",
       "requires_human_approval": false
     }

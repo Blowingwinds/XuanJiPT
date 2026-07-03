@@ -38,6 +38,7 @@ def validate_route_selection(
     routes: list[dict[str, Any]],
     *,
     allowed_route_ids: set[str] | list[str] | tuple[str, ...] | None = None,
+    allow_disabled_routes: bool = False,
     validation_policy: dict[str, Any] | None = None,
 ) -> ValidationResult:
     """Validate that a selected route exists, is enabled, and is allowed."""
@@ -51,10 +52,13 @@ def validate_route_selection(
     elif route is None and policy.get("reject_unknown_route_ids", True):
         errors.append(f"unknown selected_route_id: {selected_route_id}")
 
-    if route is not None and not route.get("enabled", False):
+    allowed = set(allowed_route_ids or [])
+    disabled_route_allowed = (
+        allow_disabled_routes and selected_route_id and selected_route_id in allowed
+    )
+    if route is not None and not route.get("enabled", False) and not disabled_route_allowed:
         errors.append(f"selected route is disabled: {selected_route_id}")
 
-    allowed = set(allowed_route_ids or [])
     if selected_route_id and allowed and selected_route_id not in allowed:
         errors.append(f"selected route is not in allowed_route_ids: {selected_route_id}")
 
@@ -138,6 +142,7 @@ def validate_ptt_dag(
     safety_policy: dict[str, Any] | None = None,
     approval_policy: dict[str, Any] | None = None,
     allowed_route_ids: set[str] | list[str] | tuple[str, ...] | None = None,
+    allow_disabled_routes: bool = False,
 ) -> ValidationResult:
     """Validate a generated PTT-DAG before scheduler/adapters may use it."""
 
@@ -155,6 +160,7 @@ def validate_ptt_dag(
         dag_obj.selected_route_id,
         routes,
         allowed_route_ids=allowed_route_ids,
+        allow_disabled_routes=allow_disabled_routes,
         validation_policy=validation_policy,
     )
     errors.extend(route_result.errors)

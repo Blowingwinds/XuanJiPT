@@ -50,15 +50,15 @@ def _basic_dag() -> dict:
             {
                 "node_id": "tactic-recon",
                 "level": "Tactic",
-                "name": "reconnaissance",
-                "tactic_id": "reconnaissance",
+                "name": "TA0043",
+                "tactic_id": "TA0043",
                 "parent_id": "goal-001",
             },
             {
                 "node_id": "tech-host",
                 "level": "Technique",
-                "name": "host_discovery",
-                "technique_id": "host_discovery",
+                "name": "T1595",
+                "technique_id": "T1595",
                 "parent_id": "tactic-recon",
             },
             {
@@ -100,15 +100,15 @@ def _credential_dag() -> dict:
             {
                 "node_id": "tactic-cred",
                 "level": "Tactic",
-                "name": "credential_risk_assessment",
-                "tactic_id": "credential_risk_assessment",
+                "name": "TA0006",
+                "tactic_id": "TA0006",
                 "parent_id": "goal-001",
             },
             {
                 "node_id": "tech-weak",
                 "level": "Technique",
-                "name": "weak_credential_check",
-                "technique_id": "weak_credential_check",
+                "name": "T1110.001",
+                "technique_id": "T1110.001",
                 "parent_id": "tactic-cred",
             },
             {
@@ -140,7 +140,7 @@ def _credential_dag() -> dict:
     }
 
 
-def _validate(dag: dict, *, allowed_route_ids=None):
+def _validate(dag: dict, *, allowed_route_ids=None, allow_disabled_routes=False):
     return validate_ptt_dag(
         dag,
         _routes(),
@@ -151,6 +151,7 @@ def _validate(dag: dict, *, allowed_route_ids=None):
         safety_policy=_safety_policy(),
         approval_policy=_approval_policy(),
         allowed_route_ids=allowed_route_ids,
+        allow_disabled_routes=allow_disabled_routes,
     )
 
 
@@ -165,19 +166,31 @@ def test_validate_route_selection_rejects_disabled_route() -> None:
     assert any("disabled" in error for error in result.errors)
 
 
+def test_validate_route_selection_allows_disabled_route_when_explicitly_allowed() -> None:
+    result = validate_route_selection(
+        "route_credential_risk_assessment",
+        _routes(),
+        allowed_route_ids=["route_credential_risk_assessment"],
+        allow_disabled_routes=True,
+        validation_policy=_validation_policy(),
+    )
+
+    assert result.valid, result.errors
+
+
 def test_validate_technique_selection_accepts_tactic_grouped_output() -> None:
     selected_route = _routes()[0]
     selection = {
         "selected_techniques_by_tactic": [
             {
-                "tactic_id": "reconnaissance",
-                "selected_techniques": ["host_discovery"],
+                "tactic_id": "TA0043",
+                "selected_techniques": ["T1595"],
                 "reasoning_summary": "low risk discovery",
                 "requires_human_approval": False,
             },
             {
-                "tactic_id": "discovery",
-                "selected_techniques": ["port_discovery"],
+                "tactic_id": "TA0043",
+                "selected_techniques": ["T1592.002"],
                 "reasoning_summary": "identify open ports",
                 "requires_human_approval": False,
             },
@@ -198,7 +211,7 @@ def test_validate_technique_selection_accepts_tactic_grouped_output() -> None:
 def test_validate_technique_selection_rejects_flat_only_output() -> None:
     selected_route = _routes()[0]
     selection = {
-        "selected_techniques": ["host_discovery"],
+        "selected_techniques": ["T1595"],
         "overall_reasoning_summary": "legacy output",
     }
 
@@ -218,8 +231,8 @@ def test_validate_technique_selection_rejects_wrong_tactic_candidate() -> None:
     selection = {
         "selected_techniques_by_tactic": [
             {
-                "tactic_id": "reconnaissance",
-                "selected_techniques": ["port_discovery"],
+                "tactic_id": "TA0043",
+                "selected_techniques": ["T1046"],
                 "reasoning_summary": "wrong tactic",
                 "requires_human_approval": False,
             }
@@ -300,6 +313,7 @@ def test_validate_ptt_dag_rejects_high_risk_action_without_waiting_approval() ->
     result = _validate(
         dag,
         allowed_route_ids=["route_credential_risk_assessment"],
+        allow_disabled_routes=True,
     )
 
     assert not result.valid
