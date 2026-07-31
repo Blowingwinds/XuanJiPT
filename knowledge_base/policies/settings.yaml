@@ -1,0 +1,60 @@
+app:
+  name: XuanJiPT
+  version: "0.1"
+  environment: development
+  description: Runtime settings for 玄机 XuanJiPT, a phase-one PTT-DAG planning prototype.
+
+paths:
+  safety_policy: knowledge_base/policies/safety_policy.yaml
+  execution_policy: knowledge_base/policies/execution_policy.yaml
+  approval_policy: knowledge_base/policies/approval_policy.yaml
+  lease_policy: knowledge_base/policies/lease_policy.yaml
+  validation_policy: knowledge_base/policies/validation_policy.yaml
+  llm_policy: knowledge_base/policies/llm_policy.yaml
+  blackboard_policy: knowledge_base/policies/blackboard_policy.yaml
+  report_policy: knowledge_base/policies/report_policy.yaml
+  route_templates: knowledge_base/routes/route_templates.yaml
+  technique_operator_mapping: knowledge_base/techniques/technique_operator_mapping.yaml
+  operator_templates: knowledge_base/operators/operator_templates.yaml
+  operator_category_mapping: skills/operator_category_mapping.json
+  exploitation_alignment: skills/exploitation_alignment.json
+  tool_registry: knowledge_base/tool_capabilities/tool_registry.yaml
+  semantic_tool_registry: knowledge_base/tool_capabilities/semantic_tools.yaml
+  第一层系统提示词: prompts/第一层系统提示词.md
+  output_dir: outputs
+
+runtime:
+  mode: mock_first
+  default_input: inputs/examples/input_basic_assessment.json
+  write_intermediate_artifacts: true
+  fail_fast_on_validation_error: true
+  timezone: Asia/Shanghai
+
+features:
+  enable_llm_technique_selection: false
+  enable_llm_ptt_dag_generation: false
+  enable_langgraph_runtime: false
+  enable_real_adapters: false
+  enable_report_generation: true
+
+agent:
+  provider: openai_compatible
+  api_key_env: LLM_API_KEY
+  base_url_env: LLM_BASE_URL
+  model_env: LLM_MODEL
+  default_base_url: https://api.openai.com/v1
+  default_model: gpt-4.1-mini
+  temperature: 0
+  max_output_tokens: 4000
+
+llm:
+  provider: disabled
+  model: null
+  temperature: 0
+  max_output_tokens: 1200
+  require_json_output: true
+
+logging:
+  level: INFO
+  structured: true
+  include_raw_tool_output: false

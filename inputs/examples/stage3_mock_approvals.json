@@ -1,0 +1,44 @@
+[
+  {
+    "decision_id": "decision-exploit-cve-triage",
+    "action_id": "act-exploit-cve-triage",
+    "decision": "approved",
+    "reviewer": "security-reviewer",
+    "reason": "Authorized controlled mock validation"
+  },
+  {
+    "decision_id": "decision-exploit-config-risk",
+    "action_id": "act-exploit-config-risk",
+    "decision": "approved",
+    "reviewer": "security-reviewer",
+    "reason": "Authorized controlled mock validation"
+  },
+  {
+    "decision_id": "decision-exploit-apache-path-traversal",
+    "action_id": "act-exploit-apache-path-traversal",
+    "decision": "approved",
+    "reviewer": "security-reviewer",
+    "reason": "Authorized controlled mock validation"
+  },
+  {
+    "decision_id": "decision-exploit-apache-rewrite-proxy",
+    "action_id": "act-exploit-apache-rewrite-proxy",
+    "decision": "approved",
+    "reviewer": "security-reviewer",
+    "reason": "Authorized controlled mock validation"
+  },
+  {
+    "decision_id": "decision-exploit-shiro-rememberme",
+    "action_id": "act-exploit-shiro-rememberme",
+    "decision": "approved",
+    "reviewer": "security-reviewer",
+    "reason": "Authorized controlled mock validation"
+  },
+  {
+    "decision_id": "decision-exploit-public-app-exposure",
+    "action_id": "act-exploit-public-app-exposure",
+    "decision": "approved",
+    "reviewer": "security-reviewer",
+    "reason": "Authorized controlled mock validation"
+  }
+]

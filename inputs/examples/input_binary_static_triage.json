@@ -1,0 +1,7 @@
+{
+  "goal": "Triage a local binary artifact",
+  "intent": "local_artifact_static_triage",
+  "scope": ["samples/app.bin"],
+  "artifact_path": "samples/app.bin",
+  "constraints": {}
+}

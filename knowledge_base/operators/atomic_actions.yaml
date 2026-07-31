@@ -1,0 +1,683 @@
+metadata:
+  library_id: t3mp3st_atomic_action_library
+  version: "0.1"
+  source_catalog: C:\projects\T3MP3ST\src\arsenal\catalog.ts
+  description: >
+    Internal Atomic Action definitions derived from the T3MP3ST tool catalog.
+    These actions are runtime workflow steps only and are not planner-facing.
+
+atomic_actions:
+  - atomic_action_id: aa_nmap_port_scan
+    tool_id: nmap
+    tool_name: Nmap
+    category: network
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - host
+      - ports
+      - scan_profile
+    outputs:
+      - open_ports
+      - service_fingerprints
+    evidence_kinds:
+      - open_port
+      - service_fingerprint
+    output_formats:
+      - text
+      - xml
+    parser_status: text
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_naabu_port_scan
+    tool_id: naabu
+    tool_name: Naabu
+    category: network
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - host
+      - ports
+    outputs:
+      - open_ports
+    evidence_kinds:
+      - open_port
+    output_formats:
+      - jsonl
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_curl_header_probe
+    tool_id: curl
+    tool_name: curl
+    category: web
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - url
+      - timeout
+    outputs:
+      - status_code
+      - headers
+      - server
+    evidence_kinds:
+      - http_request
+      - http_response
+      - header_probe
+    output_formats:
+      - text
+      - headers
+    parser_status: text
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_httpx_web_probe
+    tool_id: httpx
+    tool_name: httpx
+    category: web
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - url
+    outputs:
+      - status_code
+      - title
+      - technologies
+    evidence_kinds:
+      - http_service
+      - technology_fingerprint
+    output_formats:
+      - jsonl
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_nuclei_template_scan
+    tool_id: nuclei
+    tool_name: Nuclei
+    category: vulnerability
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - url
+      - severity
+    outputs:
+      - scanner_findings
+      - template_matches
+    evidence_kinds:
+      - scanner_finding
+      - template_match
+    output_formats:
+      - jsonl
+    parser_status: structured
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_ffuf_content_discovery
+    tool_id: ffuf
+    tool_name: FFUF
+    category: web
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - url
+      - wordlist_profile
+    outputs:
+      - discovered_paths
+    evidence_kinds:
+      - content_discovery
+    output_formats:
+      - json
+    parser_status: structured
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_gobuster_content_discovery
+    tool_id: gobuster
+    tool_name: Gobuster
+    category: web
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - url
+      - wordlist_profile
+    outputs:
+      - discovered_paths
+      - dns_bruteforce_results
+    evidence_kinds:
+      - content_discovery
+      - dns_bruteforce
+    output_formats:
+      - text
+    parser_status: text
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_feroxbuster_content_discovery
+    tool_id: feroxbuster
+    tool_name: Feroxbuster
+    category: web
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - url
+      - wordlist_profile
+    outputs:
+      - discovered_paths
+    evidence_kinds:
+      - content_discovery
+    output_formats:
+      - json
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_katana_crawl
+    tool_id: katana
+    tool_name: Katana
+    category: web
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - url
+      - crawl_profile
+    outputs:
+      - endpoints
+      - crawl_results
+    evidence_kinds:
+      - endpoint
+      - crawl_result
+    output_formats:
+      - jsonl
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_gitleaks_secret_scan
+    tool_id: gitleaks
+    tool_name: Gitleaks
+    category: secrets
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - secret_findings
+    evidence_kinds:
+      - secret_finding
+    output_formats:
+      - json
+      - sarif
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_trufflehog_secret_scan
+    tool_id: trufflehog
+    tool_name: TruffleHog
+    category: secrets
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - secret_findings
+    evidence_kinds:
+      - secret_finding
+    output_formats:
+      - json
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_trivy_dependency_scan
+    tool_id: trivy
+    tool_name: Trivy
+    category: container
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - dependency_vulnerabilities
+      - container_vulnerabilities
+      - iac_misconfig_findings
+    evidence_kinds:
+      - dependency_vulnerability
+      - container_vulnerability
+      - iac_misconfig
+    output_formats:
+      - json
+      - sarif
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_grype_dependency_scan
+    tool_id: grype
+    tool_name: Grype
+    category: supply_chain
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - dependency_vulnerabilities
+    evidence_kinds:
+      - dependency_vulnerability
+    output_formats:
+      - json
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_osv_dependency_scan
+    tool_id: osv-scanner
+    tool_name: OSV Scanner
+    category: supply_chain
+    execution_mode: safe_command
+    risk: local_read
+    networked: true
+    inputs:
+      - artifact_path
+    outputs:
+      - dependency_vulnerabilities
+    evidence_kinds:
+      - dependency_vulnerability
+    output_formats:
+      - json
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_checkov_iac_scan
+    tool_id: checkov
+    tool_name: Checkov
+    category: cloud
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - iac_misconfig_findings
+    evidence_kinds:
+      - iac_misconfig
+    output_formats:
+      - json
+      - sarif
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_aws_inventory_review
+    tool_id: aws-cli
+    tool_name: AWS CLI
+    category: cloud
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - cloud_scope
+    outputs:
+      - cloud_inventory
+      - iam_state
+    evidence_kinds:
+      - cloud_enumeration
+      - iam_state
+      - resource_inventory
+    output_formats:
+      - json
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_azure_inventory_review
+    tool_id: az-cli
+    tool_name: Azure CLI
+    category: cloud
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - cloud_scope
+    outputs:
+      - cloud_inventory
+      - iam_state
+    evidence_kinds:
+      - cloud_enumeration
+      - iam_state
+    output_formats:
+      - json
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_gcp_inventory_review
+    tool_id: gcloud-cli
+    tool_name: gcloud CLI
+    category: cloud
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - cloud_scope
+    outputs:
+      - cloud_inventory
+      - iam_state
+    evidence_kinds:
+      - cloud_enumeration
+      - iam_state
+    output_formats:
+      - json
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_prowler_cloud_misconfig_review
+    tool_id: prowler
+    tool_name: Prowler
+    category: cloud
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - cloud_scope
+    outputs:
+      - cloud_control_findings
+    evidence_kinds:
+      - cloud_control_finding
+    output_formats:
+      - json
+      - csv
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_scoutsuite_cloud_misconfig_review
+    tool_id: scoutsuite
+    tool_name: ScoutSuite
+    category: cloud
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - cloud_scope
+    outputs:
+      - cloud_control_findings
+      - iam_misconfig_findings
+    evidence_kinds:
+      - cloud_control_finding
+      - iam_misconfig
+    output_formats:
+      - json
+      - html
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_cloudfox_cloud_misconfig_review
+    tool_id: cloudfox
+    tool_name: CloudFox
+    category: cloud
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - cloud_scope
+    outputs:
+      - cloud_attack_paths
+      - iam_misconfig_findings
+    evidence_kinds:
+      - cloud_attack_path
+      - iam_misconfig
+    output_formats:
+      - json
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_pmapper_cloud_misconfig_review
+    tool_id: pmapper
+    tool_name: PMapper
+    category: cloud
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - cloud_scope
+    outputs:
+      - iam_privesc_paths
+    evidence_kinds:
+      - iam_privesc_path
+    output_formats:
+      - json
+      - dot
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_file_type_detect
+    tool_id: file
+    tool_name: file
+    category: core
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - file_type
+      - mime_type
+    evidence_kinds:
+      - artifact_fingerprint
+    output_formats:
+      - text
+    parser_status: text
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_strings_extract
+    tool_id: strings
+    tool_name: strings
+    category: reverse
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+      - min_length
+    outputs:
+      - interesting_strings
+      - string_indicators
+    evidence_kinds:
+      - string_reference
+    output_formats:
+      - text
+    parser_status: text
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_elf_header_parse
+    tool_id: readelf
+    tool_name: readelf
+    category: reverse
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - architecture
+      - elf_headers
+      - dynamic_symbols
+    evidence_kinds:
+      - elf_headers
+      - symbol_table
+    output_formats:
+      - text
+    parser_status: text
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_symbol_table_extract
+    tool_id: objdump
+    tool_name: objdump
+    category: reverse
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - imported_symbols
+      - section_headers
+    evidence_kinds:
+      - disassembly
+      - symbol_table
+      - section_headers
+    output_formats:
+      - text
+    parser_status: text
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_binary_protection_check
+    tool_id: checksec
+    tool_name: checksec
+    category: reverse
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - binary_protections
+    evidence_kinds:
+      - binary_protections
+    output_formats:
+      - json
+      - text
+    parser_status: text
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_apk_resource_decode
+    tool_id: apktool
+    tool_name: Apktool
+    category: mobile
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+      - output_dir
+    outputs:
+      - mobile_manifest
+      - apk_resource_tree
+    evidence_kinds:
+      - mobile_manifest
+      - apk_resource_tree
+    output_formats:
+      - directory
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_apk_source_decompile
+    tool_id: jadx
+    tool_name: JADX
+    category: mobile
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+      - output_dir
+    outputs:
+      - decompiled_source
+      - mobile_static_finding
+    evidence_kinds:
+      - decompiled_source
+      - mobile_static_finding
+    output_formats:
+      - directory
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_apk_secret_scan
+    tool_id: apkleaks
+    tool_name: APKLeaks
+    category: mobile
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - mobile_secret
+      - exposed_endpoint
+    evidence_kinds:
+      - mobile_secret
+      - exposed_endpoint
+    output_formats:
+      - json
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_mobile_static_rule_scan
+    tool_id: mobsfscan
+    tool_name: mobsfscan
+    category: mobile
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - mobile_static_finding
+      - insecure_api_usage
+    evidence_kinds:
+      - mobile_static_finding
+      - insecure_api_usage
+    output_formats:
+      - json
+      - sarif
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_metadata_extract
+    tool_id: exiftool
+    tool_name: ExifTool
+    category: forensics
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+    outputs:
+      - metadata
+    evidence_kinds:
+      - metadata
+    output_formats:
+      - json
+      - text
+    parser_status: planned
+    source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_yara_match
+    tool_id: yara
+    tool_name: YARA
+    category: forensics
+    execution_mode: safe_command
+    risk: local_read
+    networked: false
+    inputs:
+      - artifact_path
+      - rules_path
+    outputs:
+      - artifact_signature
+    evidence_kinds:
+      - artifact_signature
+    output_formats:
+      - text
+      - json
+    parser_status: planned
+    source_catalog: T3MP3ST

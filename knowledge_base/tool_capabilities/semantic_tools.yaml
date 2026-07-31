@@ -1,0 +1,197 @@
+tools:
+  - tool_id: mock_port_scanner
+    tool_name: Mock Port Scanner
+    capability_tags:
+      - port_scan
+      - discovery
+    action_type: port_scan
+    operator_ids:
+      - op_port_scan
+    target_types:
+      - host
+    supported_protocols:
+      - tcp
+    input_schema:
+      required:
+        - target
+    output_schema:
+      outputs:
+        - open_ports
+    preconditions: []
+    side_effects:
+      destructive: false
+      noise: low
+      cost: 0.0
+    risk_level: low
+    attck_mapping:
+      - T1046
+    adapter_class: MockPortScannerAdapter
+
+  - tool_id: mock_service_fingerprint
+    tool_name: Mock Service Fingerprint
+    capability_tags:
+      - service_fingerprint
+      - fingerprint
+    action_type: service_fingerprint
+    operator_ids:
+      - op_service_fingerprint
+    target_types:
+      - host
+    supported_protocols:
+      - tcp
+    input_schema:
+      required:
+        - target
+    output_schema:
+      outputs:
+        - service_name
+        - service_version
+    preconditions: []
+    side_effects:
+      destructive: false
+      noise: low
+      cost: 0.0
+    risk_level: low
+    attck_mapping:
+      - T1046
+    adapter_class: MockServiceFingerprintAdapter
+
+  - tool_id: mock_web_fingerprint
+    tool_name: Mock Web Fingerprint
+    capability_tags:
+      - web_fingerprint
+      - fingerprint
+    action_type: web_fingerprint
+    operator_ids:
+      - op_web_title
+      - op_web_header_analysis
+      - op_web_tech_stack
+    target_types:
+      - web_url
+      - host
+    supported_protocols:
+      - http
+      - https
+    input_schema:
+      required:
+        - target
+    output_schema:
+      outputs:
+        - web_title
+        - framework
+        - server
+    preconditions: []
+    side_effects:
+      destructive: false
+      noise: low
+      cost: 0.0
+    risk_level: low
+    attck_mapping:
+      - T1595
+    adapter_class: MockWebFingerprintAdapter
+
+  - tool_id: mock_local_cve_lookup
+    tool_name: Mock Local CVE Lookup
+    capability_tags:
+      - cve_lookup
+      - local_knowledge
+      - read_only
+    action_type: cve_lookup
+    operator_ids:
+      - op_cve_lookup
+    target_types:
+      - host
+      - web_url
+    supported_protocols:
+      - local
+    input_schema:
+      required:
+        - target
+        - service_name
+        - version
+    output_schema:
+      outputs:
+        - matched_cves
+        - severity_summary
+        - evidence
+    preconditions: []
+    side_effects:
+      destructive: false
+      noise: low
+      cost: 0.0
+    risk_level: low
+    attck_mapping:
+      - T1595.002
+    adapter_class: MockLocalCveLookupAdapter
+
+  - tool_id: mock_apache_httpd_vuln_check
+    tool_name: Mock Apache HTTPD Vulnerability Rule Check
+    capability_tags:
+      - apache_httpd
+      - version_vulnerability
+      - local_knowledge
+      - read_only
+    action_type: apache_httpd_vuln_check
+    operator_ids:
+      - op_apache_httpd_path_traversal_version_check
+      - op_apache_httpd_rewrite_proxy_version_check
+    target_types:
+      - host
+      - web_url
+    supported_protocols:
+      - local
+    input_schema:
+      required:
+        - target
+        - service_name
+        - version
+    output_schema:
+      outputs:
+        - matched_cves
+        - affected_version_ranges
+        - severity_summary
+        - evidence
+    preconditions: []
+    side_effects:
+      destructive: false
+      noise: low
+      cost: 0.0
+    risk_level: low
+    attck_mapping:
+      - T1595.002
+    adapter_class: MockApacheHttpdVulnCheckAdapter
+
+  - tool_id: mock_shiro_deserialization_check
+    tool_name: Mock Shiro Deserialization Rule Check
+    capability_tags:
+      - apache_shiro
+      - deserialization
+      - local_knowledge
+      - read_only
+    action_type: shiro_deserialization_check
+    operator_ids:
+      - op_shiro_rememberme_deserialization_check
+    target_types:
+      - host
+      - web_url
+    supported_protocols:
+      - local
+    input_schema:
+      required:
+        - target
+        - technologies
+    output_schema:
+      outputs:
+        - matched_cves
+        - risk_indicators
+        - severity_summary
+        - evidence
+    preconditions: []
+    side_effects:
+      destructive: false
+      noise: low
+      cost: 0.0
+    risk_level: low
+    attck_mapping:
+      - T1595.002
+    adapter_class: MockShiroDeserializationCheckAdapter

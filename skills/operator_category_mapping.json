@@ -1,0 +1,102 @@
+{
+  "metadata": {
+    "mapping_id": "operator_category_mapping",
+    "version": "0.1",
+    "description": "Operator ownership by coarse workflow category. This is a classification index, not a skill registry.",
+    "owner": "XuanJiPT"
+  },
+  "operator_categories": [
+    {
+      "category_id": "asset_discovery",
+      "class_name": "资产探测",
+      "operator_ids": [
+        "op_host_discovery",
+        "op_port_scan",
+        "op_asset_type_classification",
+        "op_service_role_classification",
+        "op_asset_inventory_summary",
+        "op_network_scope_review",
+        "op_system_info_review",
+        "op_user_context_review",
+        "op_process_inventory_review",
+        "op_local_data_inventory_review"
+      ]
+    },
+    {
+      "category_id": "service_fingerprint",
+      "class_name": "服务指纹与特征提取",
+      "operator_ids": [
+        "op_service_fingerprint",
+        "op_web_title",
+        "op_web_header_analysis",
+        "op_web_tech_stack",
+        "op_tls_certificate"
+      ]
+    },
+    {
+      "category_id": "vulnerability_discovery",
+      "class_name": "漏洞发现",
+      "operator_ids": [
+        "op_cve_lookup",
+        "op_config_risk_check",
+        "op_apache_httpd_path_traversal_version_check",
+        "op_apache_httpd_rewrite_proxy_version_check",
+        "op_shiro_rememberme_deserialization_check",
+        "op_public_app_exposure_review",
+        "op_valid_account_exposure_review",
+        "op_exfiltration_path_risk_review"
+      ]
+    },
+    {
+      "category_id": "exploitation",
+      "class_name": "漏洞利用",
+      "operator_ids": [
+        "op_cve_exploitability_triage",
+        "op_config_risk_exploit_validation",
+        "op_apache_httpd_path_traversal_exploit_validation",
+        "op_apache_httpd_rewrite_proxy_exploit_validation",
+        "op_shiro_rememberme_deserialization_exploit_validation",
+        "op_public_app_exposure_exploit_validation",
+        "op_exfiltration_path_control_validation",
+        "op_weak_credential_check",
+        "op_default_credential_check",
+        "op_remote_services_lateral_movement_review"
+      ]
+    }
+  ],
+  "operator_to_category": {
+    "op_host_discovery": {"category_id": "asset_discovery", "class_name": "资产探测"},
+    "op_port_scan": {"category_id": "asset_discovery", "class_name": "资产探测"},
+    "op_asset_type_classification": {"category_id": "asset_discovery", "class_name": "资产探测"},
+    "op_service_role_classification": {"category_id": "asset_discovery", "class_name": "资产探测"},
+    "op_asset_inventory_summary": {"category_id": "asset_discovery", "class_name": "资产探测"},
+    "op_network_scope_review": {"category_id": "asset_discovery", "class_name": "资产探测"},
+    "op_system_info_review": {"category_id": "asset_discovery", "class_name": "资产探测"},
+    "op_user_context_review": {"category_id": "asset_discovery", "class_name": "资产探测"},
+    "op_process_inventory_review": {"category_id": "asset_discovery", "class_name": "资产探测"},
+    "op_local_data_inventory_review": {"category_id": "asset_discovery", "class_name": "资产探测"},
+    "op_service_fingerprint": {"category_id": "service_fingerprint", "class_name": "服务指纹与特征提取"},
+    "op_web_title": {"category_id": "service_fingerprint", "class_name": "服务指纹与特征提取"},
+    "op_web_header_analysis": {"category_id": "service_fingerprint", "class_name": "服务指纹与特征提取"},
+    "op_web_tech_stack": {"category_id": "service_fingerprint", "class_name": "服务指纹与特征提取"},
+    "op_tls_certificate": {"category_id": "service_fingerprint", "class_name": "服务指纹与特征提取"},
+    "op_cve_lookup": {"category_id": "vulnerability_discovery", "class_name": "漏洞发现"},
+    "op_config_risk_check": {"category_id": "vulnerability_discovery", "class_name": "漏洞发现"},
+    "op_apache_httpd_path_traversal_version_check": {"category_id": "vulnerability_discovery", "class_name": "漏洞发现"},
+    "op_apache_httpd_rewrite_proxy_version_check": {"category_id": "vulnerability_discovery", "class_name": "漏洞发现"},
+    "op_shiro_rememberme_deserialization_check": {"category_id": "vulnerability_discovery", "class_name": "漏洞发现"},
+    "op_public_app_exposure_review": {"category_id": "vulnerability_discovery", "class_name": "漏洞发现"},
+    "op_valid_account_exposure_review": {"category_id": "vulnerability_discovery", "class_name": "漏洞发现"},
+    "op_exfiltration_path_risk_review": {"category_id": "vulnerability_discovery", "class_name": "漏洞发现"},
+    "op_cve_exploitability_triage": {"category_id": "exploitation", "class_name": "漏洞利用"},
+    "op_config_risk_exploit_validation": {"category_id": "exploitation", "class_name": "漏洞利用"},
+    "op_apache_httpd_path_traversal_exploit_validation": {"category_id": "exploitation", "class_name": "漏洞利用"},
+    "op_apache_httpd_rewrite_proxy_exploit_validation": {"category_id": "exploitation", "class_name": "漏洞利用"},
+    "op_shiro_rememberme_deserialization_exploit_validation": {"category_id": "exploitation", "class_name": "漏洞利用"},
+    "op_public_app_exposure_exploit_validation": {"category_id": "exploitation", "class_name": "漏洞利用"},
+    "op_exfiltration_path_control_validation": {"category_id": "exploitation", "class_name": "漏洞利用"},
+    "op_weak_credential_check": {"category_id": "exploitation", "class_name": "漏洞利用"},
+    "op_default_credential_check": {"category_id": "exploitation", "class_name": "漏洞利用"},
+    "op_remote_services_lateral_movement_review": {"category_id": "exploitation", "class_name": "漏洞利用"}
+  }
+}

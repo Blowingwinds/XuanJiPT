@@ -1,0 +1,144 @@
+metadata:
+  library_id: apache_shiro_common_vulnerability_rules
+  version: "0.1"
+  description: Read-only vulnerability discovery rules for common Apache HTTP Server version issues and Apache Shiro rememberMe deserialization risk.
+  owner: ptt_orchestrator
+  safety_rule: Rules are for version and fingerprint matching only; exploit payload generation and exploit execution are not allowed.
+  sources:
+    - https://httpd.apache.org/security/vulnerabilities_24.html
+    - https://shiro.apache.org/security-reports.html
+    - https://nvd.nist.gov/vuln/detail/CVE-2016-4437
+
+rules:
+  - rule_id: apache_httpd_2_4_49_path_traversal
+    operator_id: op_apache_httpd_path_traversal_version_check
+    product: Apache HTTP Server
+    component_family: apache_httpd
+    detection_mode: version_and_fingerprint_only
+    exploit_execution: false
+    affected_version_ranges:
+      - introduced: "2.4.49"
+        fixed: "2.4.50"
+        match: "2.4.49"
+    cve_ids:
+      - CVE-2021-41773
+    severity_hint: high
+    evidence_fields:
+      - service_name
+      - product
+      - version
+      - banner
+      - headers.server
+    risk_indicators:
+      - Apache HTTP Server banner reports version 2.4.49.
+      - Path normalization vulnerability may expose files; CGI-enabled deployments have higher impact.
+    recommended_outputs:
+      - matched_cves
+      - affected_version_ranges
+      - severity_summary
+      - evidence
+    references:
+      - https://httpd.apache.org/security/vulnerabilities_24.html
+      - https://nvd.nist.gov/vuln/detail/CVE-2021-41773
+
+  - rule_id: apache_httpd_2_4_50_path_traversal_incomplete_fix
+    operator_id: op_apache_httpd_path_traversal_version_check
+    product: Apache HTTP Server
+    component_family: apache_httpd
+    detection_mode: version_and_fingerprint_only
+    exploit_execution: false
+    affected_version_ranges:
+      - introduced: "2.4.50"
+        fixed: "2.4.51"
+        match: "2.4.50"
+    cve_ids:
+      - CVE-2021-42013
+    severity_hint: critical
+    evidence_fields:
+      - service_name
+      - product
+      - version
+      - banner
+      - headers.server
+    risk_indicators:
+      - Apache HTTP Server banner reports version 2.4.50.
+      - The 2.4.49 path traversal fix was incomplete; CGI-enabled deployments have higher impact.
+    recommended_outputs:
+      - matched_cves
+      - affected_version_ranges
+      - severity_summary
+      - evidence
+    references:
+      - https://httpd.apache.org/security/vulnerabilities_24.html
+      - https://nvd.nist.gov/vuln/detail/CVE-2021-42013
+
+  - rule_id: apache_httpd_2_4_59_rewrite_proxy_common_2024
+    operator_id: op_apache_httpd_rewrite_proxy_version_check
+    product: Apache HTTP Server
+    component_family: apache_httpd
+    detection_mode: version_and_fingerprint_only
+    exploit_execution: false
+    affected_version_ranges:
+      - introduced: "2.4.0"
+        fixed: "2.4.60"
+        match: "<=2.4.59"
+    cve_ids:
+      - CVE-2024-38474
+      - CVE-2024-38475
+      - CVE-2024-38476
+    severity_hint: high
+    evidence_fields:
+      - service_name
+      - product
+      - version
+      - banner
+      - headers.server
+      - modules
+      - config_indicators
+    risk_indicators:
+      - Apache HTTP Server version is 2.4.59 or earlier.
+      - mod_rewrite, proxying, or RewriteRule-to-proxy configuration evidence is present.
+      - Treat version-only matches as suspected until module/config evidence is available.
+    recommended_outputs:
+      - matched_cves
+      - affected_version_ranges
+      - severity_summary
+      - evidence
+    references:
+      - https://httpd.apache.org/security/vulnerabilities_24.html
+      - https://nvd.nist.gov/vuln/detail/CVE-2024-38474
+      - https://nvd.nist.gov/vuln/detail/CVE-2024-38475
+      - https://nvd.nist.gov/vuln/detail/CVE-2024-38476
+
+  - rule_id: apache_shiro_rememberme_deserialization_default_key
+    operator_id: op_shiro_rememberme_deserialization_check
+    product: Apache Shiro
+    component_family: apache_shiro
+    detection_mode: version_and_fingerprint_only
+    exploit_execution: false
+    affected_version_ranges:
+      - introduced: "unknown"
+        fixed: "1.2.5"
+        match: "<=1.2.4"
+    cve_ids:
+      - CVE-2016-4437
+    severity_hint: critical
+    evidence_fields:
+      - technologies
+      - version
+      - headers
+      - cookies
+      - remember_me_cookie
+      - framework_indicators
+    risk_indicators:
+      - Apache Shiro is fingerprinted and version is 1.2.4 or earlier.
+      - rememberMe cookie behavior or Shiro framework markers are present.
+      - Risk scoring must not require sending serialized payloads.
+    recommended_outputs:
+      - matched_cves
+      - risk_indicators
+      - severity_summary
+      - evidence
+    references:
+      - https://shiro.apache.org/security-reports.html
+      - https://nvd.nist.gov/vuln/detail/CVE-2016-4437

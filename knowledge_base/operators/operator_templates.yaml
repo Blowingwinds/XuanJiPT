@@ -1,0 +1,1345 @@
+metadata:
+  library_id: default_operator_template_library
+  version: "0.1"
+  description: Phase-one Operator Template library for constrained PTT-DAG Action instantiation.
+  owner: ptt_orchestrator
+  action_source_rule: Every Action must be instantiated from exactly one operator_id in this file.
+  risk_levels:
+    - low
+    - medium
+    - high
+    - critical
+  side_effect_dimensions:
+    network_noise:
+      allowed_values:
+        - none
+        - low
+        - medium
+        - high
+    service_disruption:
+      allowed_values:
+        - none
+        - low
+        - medium
+        - high
+    credential_exposure:
+      allowed_values:
+        - none
+        - low
+        - medium
+        - high
+    state_change:
+      allowed_values:
+        - none
+        - temporary
+        - persistent
+    audit_log_impact:
+      allowed_values:
+        - none
+        - low
+        - medium
+        - high
+  result_schema_types:
+    - string
+    - integer
+    - number
+    - boolean
+    - array
+    - object
+
+operators:
+  - operator_id: op_host_discovery
+    name: host_discovery
+    display_name: 主机存活探测
+    description: 判断授权范围内目标主机是否在线。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+      - TA0007
+    mapped_techniques:
+      - T1595
+      - T1018
+    required_inputs:
+      - host
+    optional_inputs:
+      - timeout
+    outputs:
+      - is_alive
+      - response_type
+      - confidence
+    preconditions:
+      - target_in_scope
+    risk_level: low
+    side_effects:
+      network_noise: low
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: false
+    allowed_tools:
+      - nmap_adapter
+      - mock_adapter
+    result_schema:
+      is_alive: boolean
+      response_type: string
+      confidence: number
+
+  - operator_id: op_port_scan
+    name: port_scan
+    semantic_action_type: port_scan
+    display_name: 端口状态识别
+    description: 对授权目标执行端口状态识别，发现开放 TCP 端口。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+      - TA0007
+    mapped_techniques:
+      - T1595
+      - T1046
+    required_inputs:
+      - host
+    optional_inputs:
+      - ports
+      - scan_profile
+    outputs:
+      - open_ports
+      - closed_ports
+      - filtered_ports
+    preconditions:
+      - target_in_scope
+      - host_alive
+    risk_level: medium
+    side_effects:
+      network_noise: medium
+      service_disruption: low
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: medium
+    requires_human_approval: false
+    allowed_tools:
+      - nmap_adapter
+      - mock_adapter
+    result_schema:
+      open_ports: array
+      closed_ports: array
+      filtered_ports: array
+
+  - operator_id: op_service_fingerprint
+    name: service_fingerprint
+    semantic_action_type: service_fingerprint
+    display_name: 服务指纹识别
+    description: 识别目标开放端口对应的服务名称、版本和 banner 信息。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+      - TA0007
+    mapped_techniques:
+      - T1592.002
+      - T1046
+    required_inputs:
+      - host
+      - port
+    optional_inputs:
+      - protocol
+      - timeout
+    outputs:
+      - service_name
+      - version
+      - banner
+      - confidence
+    preconditions:
+      - target_in_scope
+      - port_open
+    risk_level: low
+    side_effects:
+      network_noise: low
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: false
+    allowed_tools:
+      - nmap_adapter
+      - web_probe_adapter
+      - mock_adapter
+    result_schema:
+      service_name: string
+      version: string
+      banner: string
+      confidence: number
+
+  - operator_id: op_web_title
+    name: web_title
+    semantic_action_type: web_fingerprint
+    display_name: Web 标题识别
+    description: 获取授权 Web 服务页面标题。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1592.002
+    required_inputs:
+      - url
+    optional_inputs:
+      - timeout
+    outputs:
+      - title
+      - status_code
+    preconditions:
+      - target_in_scope
+      - web_service_available
+    risk_level: low
+    side_effects:
+      network_noise: low
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: false
+    allowed_tools:
+      - web_probe_adapter
+      - mock_adapter
+    result_schema:
+      title: string
+      status_code: integer
+
+  - operator_id: op_web_header_analysis
+    name: web_header_analysis
+    semantic_action_type: web_fingerprint
+    display_name: Web 响应头分析
+    description: 获取并分析授权 Web 服务响应头。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1592.002
+    required_inputs:
+      - url
+    optional_inputs:
+      - timeout
+    outputs:
+      - headers
+      - security_headers
+    preconditions:
+      - target_in_scope
+      - web_service_available
+    risk_level: low
+    side_effects:
+      network_noise: low
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: false
+    allowed_tools:
+      - web_probe_adapter
+      - mock_adapter
+    result_schema:
+      headers: object
+      security_headers: object
+
+  - operator_id: op_web_tech_stack
+    name: web_tech_stack
+    semantic_action_type: web_fingerprint
+    display_name: Web 技术栈识别
+    description: 根据页面和响应头线索识别 Web 技术栈。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1592.002
+    required_inputs:
+      - url
+    optional_inputs:
+      - headers
+      - body_sample
+    outputs:
+      - technologies
+      - confidence
+    preconditions:
+      - target_in_scope
+      - web_service_available
+    risk_level: low
+    side_effects:
+      network_noise: low
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: false
+    allowed_tools:
+      - web_probe_adapter
+      - nuclei_adapter
+      - mock_adapter
+    result_schema:
+      technologies: array
+      confidence: number
+
+  - operator_id: op_tls_certificate
+    name: tls_certificate
+    display_name: TLS 证书信息提取
+    description: 提取授权 TLS 服务的证书主体、签发者、有效期和 SAN 信息。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1596.003
+    required_inputs:
+      - host
+      - port
+    optional_inputs:
+      - server_name
+      - timeout
+    outputs:
+      - subject
+      - issuer
+      - not_before
+      - not_after
+      - san
+    preconditions:
+      - target_in_scope
+      - tls_service_available
+    risk_level: low
+    side_effects:
+      network_noise: low
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: false
+    allowed_tools:
+      - web_probe_adapter
+      - mock_adapter
+    result_schema:
+      subject: string
+      issuer: string
+      not_before: string
+      not_after: string
+      san: array
+
+  - operator_id: op_cve_lookup
+    name: cve_lookup
+    semantic_action_type: cve_lookup
+    display_name: 已知漏洞库匹配
+    description: 根据服务名称和版本信息匹配本地 CVE 或漏洞知识库。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1595.002
+    required_inputs:
+      - service_name
+      - version
+    optional_inputs:
+      - product
+      - vendor
+    outputs:
+      - matched_cves
+      - severity_summary
+      - evidence
+    preconditions:
+      - service_identified
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - local_cve_lookup_adapter
+      - mock_adapter
+    result_schema:
+      matched_cves: array
+      severity_summary: object
+      evidence: array
+
+  - operator_id: op_config_risk_check
+    name: config_risk_check
+    display_name: 配置风险检查
+    description: 基于已识别服务信息进行低风险配置风险规则检查。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1595.002
+    required_inputs:
+      - service_name
+    optional_inputs:
+      - headers
+      - banner
+      - technologies
+    outputs:
+      - config_findings
+      - severity_summary
+    preconditions:
+      - service_identified
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      config_findings: array
+      severity_summary: object
+
+  - operator_id: op_apache_httpd_path_traversal_version_check
+    name: apache_httpd_path_traversal_version_check
+    semantic_action_type: apache_httpd_vuln_check
+    display_name: Apache HTTP Server 路径穿越版本风险识别
+    description: 基于 Apache HTTP Server 版本与指纹证据识别 2.4.49/2.4.50 路径穿越、文件泄露与相关远程代码执行风险，不执行利用。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1595.002
+    required_inputs:
+      - service_name
+      - version
+    optional_inputs:
+      - product
+      - banner
+      - headers
+      - technologies
+    outputs:
+      - matched_cves
+      - affected_version_ranges
+      - severity_summary
+      - evidence
+    preconditions:
+      - service_identified
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - local_vuln_rule_adapter
+      - mock_adapter
+    result_schema:
+      matched_cves: array
+      affected_version_ranges: array
+      severity_summary: object
+      evidence: array
+
+  - operator_id: op_apache_httpd_rewrite_proxy_version_check
+    name: apache_httpd_rewrite_proxy_version_check
+    semantic_action_type: apache_httpd_vuln_check
+    display_name: Apache HTTP Server rewrite/proxy 版本风险识别
+    description: 基于 Apache HTTP Server 版本、模块与配置线索识别 2.4.59 及以下常见 mod_rewrite/mod_proxy 相关 CVE 风险，不执行利用。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1595.002
+    required_inputs:
+      - service_name
+      - version
+    optional_inputs:
+      - product
+      - modules
+      - config_indicators
+      - banner
+      - headers
+      - technologies
+    outputs:
+      - matched_cves
+      - affected_version_ranges
+      - severity_summary
+      - evidence
+    preconditions:
+      - service_identified
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - local_vuln_rule_adapter
+      - mock_adapter
+    result_schema:
+      matched_cves: array
+      affected_version_ranges: array
+      severity_summary: object
+      evidence: array
+
+  - operator_id: op_shiro_rememberme_deserialization_check
+    name: shiro_rememberme_deserialization_check
+    semantic_action_type: shiro_deserialization_check
+    display_name: Apache Shiro rememberMe 反序列化风险识别
+    description: 基于 Apache Shiro 版本、框架指纹与 rememberMe Cookie 线索识别 Shiro 反序列化风险，不生成 payload、不执行验证利用。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1595.002
+    required_inputs:
+      - service_name
+    optional_inputs:
+      - technologies
+      - version
+      - headers
+      - cookies
+      - remember_me_cookie
+      - framework_indicators
+    outputs:
+      - matched_cves
+      - risk_indicators
+      - severity_summary
+      - evidence
+    preconditions:
+      - service_identified
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - local_vuln_rule_adapter
+      - mock_adapter
+    result_schema:
+      matched_cves: array
+      risk_indicators: array
+      severity_summary: object
+      evidence: array
+
+  - operator_id: op_asset_type_classification
+    name: asset_type_classification
+    display_name: 资产类型分类
+    description: 基于端口和服务线索对资产类型进行分类。
+    category: TA0007
+    attack_tactic_ids:
+      - TA0007
+    mapped_techniques:
+      - T1046
+    required_inputs:
+      - services
+    optional_inputs:
+      - open_ports
+    outputs:
+      - asset_type
+      - confidence
+    preconditions:
+      - service_identified
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      asset_type: string
+      confidence: number
+
+  - operator_id: op_service_role_classification
+    name: service_role_classification
+    display_name: 服务角色分类
+    description: 基于服务指纹对服务角色进行分类。
+    category: TA0007
+    attack_tactic_ids:
+      - TA0007
+    mapped_techniques:
+      - T1046
+    required_inputs:
+      - services
+    optional_inputs:
+      - banners
+    outputs:
+      - service_roles
+      - confidence
+    preconditions:
+      - service_identified
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      service_roles: array
+      confidence: number
+
+  - operator_id: op_asset_inventory_summary
+    name: asset_inventory_summary
+    display_name: 资产清单汇总
+    description: 汇总资产发现和分类结果。
+    category: TA0007
+    attack_tactic_ids:
+      - TA0007
+    mapped_techniques:
+      - T1046
+    required_inputs:
+      - assets
+    optional_inputs:
+      - services
+      - findings
+    outputs:
+      - asset_inventory
+      - summary
+    preconditions:
+      - discovery_completed
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - report_adapter
+      - mock_adapter
+    result_schema:
+      asset_inventory: array
+      summary: string
+
+  - operator_id: op_public_app_exposure_review
+    name: public_app_exposure_review
+    display_name: 公开应用暴露面评估
+    description: 对公开 Web 应用暴露面进行安全评估建模，不执行漏洞利用。
+    category: TA0001
+    attack_tactic_ids:
+      - TA0001
+    mapped_techniques:
+      - T1190
+    required_inputs:
+      - url
+    optional_inputs:
+      - service_name
+      - version
+    outputs:
+      - public_app_exposure_summary
+      - risk_indicators
+      - evidence
+    preconditions:
+      - target_in_scope
+      - web_service_available
+    risk_level: medium
+    side_effects:
+      network_noise: low
+      service_disruption: low
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      public_app_exposure_summary: string
+      risk_indicators: array
+      evidence: array
+
+  - operator_id: op_network_scope_review
+    name: network_scope_review
+    display_name: 网络范围信息归纳
+    description: 对授权范围内的网络边界和候选资产信息进行归纳。
+    category: TA0043
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1590
+    required_inputs:
+      - assets
+    optional_inputs:
+      - scope
+    outputs:
+      - network_scope_summary
+      - candidate_assets
+      - evidence
+    preconditions:
+      - target_in_scope
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      network_scope_summary: string
+      candidate_assets: array
+      evidence: array
+
+  - operator_id: op_system_info_review
+    name: system_info_review
+    display_name: 系统信息归纳
+    description: 对授权主机的系统信息进行只读归纳，用于后渗透阶段建模。
+    category: TA0007
+    attack_tactic_ids:
+      - TA0007
+    mapped_techniques:
+      - T1082
+    required_inputs:
+      - host
+    optional_inputs:
+      - assets
+    outputs:
+      - system_summary
+      - evidence
+    preconditions:
+      - target_in_scope
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      system_summary: string
+      evidence: array
+
+  - operator_id: op_user_context_review
+    name: user_context_review
+    display_name: 用户上下文归纳
+    description: 对授权主机的用户上下文进行只读归纳，不进行凭据收集。
+    category: TA0007
+    attack_tactic_ids:
+      - TA0007
+    mapped_techniques:
+      - T1033
+    required_inputs:
+      - host
+    optional_inputs:
+      - assets
+    outputs:
+      - user_context_summary
+      - evidence
+    preconditions:
+      - target_in_scope
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      user_context_summary: string
+      evidence: array
+
+  - operator_id: op_process_inventory_review
+    name: process_inventory_review
+    display_name: 进程清单归纳
+    description: 对授权主机的进程清单进行只读归纳，用于后渗透阶段上下文建模。
+    category: TA0007
+    attack_tactic_ids:
+      - TA0007
+    mapped_techniques:
+      - T1057
+    required_inputs:
+      - host
+    optional_inputs:
+      - assets
+    outputs:
+      - process_inventory
+      - evidence
+    preconditions:
+      - target_in_scope
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      process_inventory: array
+      evidence: array
+
+  - operator_id: op_local_data_inventory_review
+    name: local_data_inventory_review
+    display_name: 本地数据清单风险归纳
+    description: 对授权主机可能存在的敏感数据位置进行清单化风险归纳，不读取或传输真实数据。
+    category: TA0009
+    attack_tactic_ids:
+      - TA0009
+    mapped_techniques:
+      - T1005
+    required_inputs:
+      - host
+    optional_inputs:
+      - assets
+    outputs:
+      - local_data_inventory
+      - evidence
+    preconditions:
+      - target_in_scope
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      local_data_inventory: array
+      evidence: array
+
+  - operator_id: op_valid_account_exposure_review
+    name: valid_account_exposure_review
+    display_name: 有效账户暴露面评估
+    description: 对有效账户暴露面进行风险归纳，不进行认证、登录或凭据使用。
+    category: TA0006
+    attack_tactic_ids:
+      - TA0006
+    mapped_techniques:
+      - T1078
+    required_inputs:
+      - host
+    optional_inputs:
+      - services
+    outputs:
+      - account_exposure_review
+      - evidence
+    preconditions:
+      - target_in_scope
+    risk_level: medium
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      account_exposure_review: string
+      evidence: array
+
+  - operator_id: op_remote_services_lateral_movement_review
+    name: remote_services_lateral_movement_review
+    display_name: 远程服务横向移动路径评估
+    description: 基于服务清单评估横向移动路径风险，不使用远程服务执行命令。
+    category: TA0008
+    attack_tactic_ids:
+      - TA0008
+    mapped_techniques:
+      - T1021
+    required_inputs:
+      - host
+    optional_inputs:
+      - services
+    outputs:
+      - lateral_movement_path_review
+      - evidence
+    preconditions:
+      - target_in_scope
+      - service_identified
+    risk_level: medium
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      lateral_movement_path_review: string
+      evidence: array
+
+  - operator_id: op_exfiltration_path_risk_review
+    name: exfiltration_path_risk_review
+    display_name: 数据外传路径风险评估
+    description: 对潜在数据外传路径进行风险归纳，不读取、打包或传输数据。
+    category: TA0010
+    attack_tactic_ids:
+      - TA0010
+    mapped_techniques:
+      - T1041
+    required_inputs:
+      - host
+    optional_inputs:
+      - services
+    outputs:
+      - exfiltration_path_risk_review
+      - evidence
+    preconditions:
+      - target_in_scope
+    risk_level: medium
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: false
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      exfiltration_path_risk_review: string
+      evidence: array
+
+  - operator_id: op_cve_exploitability_triage
+    name: cve_exploitability_triage
+    display_name: CVE exploitability triage
+    description: Approval-gated exploitation triage for CVE findings. This operator records exploitability status and required validation evidence without generating payloads or executing exploits.
+    category: TA0001
+    attack_tactic_ids:
+      - TA0001
+    mapped_techniques:
+      - T1190
+    required_inputs:
+      - service_name
+      - version
+    optional_inputs:
+      - matched_cves
+      - finding
+      - approval_record
+    outputs:
+      - exploitability_status
+      - validation_method
+      - required_approval
+      - evidence
+    preconditions:
+      - target_in_scope
+      - finding_confirmed
+      - human_approval_granted
+    risk_level: high
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: true
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      exploitability_status: string
+      validation_method: string
+      required_approval: boolean
+      evidence: array
+
+  - operator_id: op_config_risk_exploit_validation
+    name: config_risk_exploit_validation
+    display_name: Configuration risk exploit validation
+    description: Approval-gated validation wrapper for configuration-risk findings. It documents whether a finding is exploitable through safe review evidence only.
+    category: TA0001
+    attack_tactic_ids:
+      - TA0001
+    mapped_techniques:
+      - T1190
+    required_inputs:
+      - service_name
+    optional_inputs:
+      - config_findings
+      - headers
+      - technologies
+      - approval_record
+    outputs:
+      - exploitability_status
+      - validation_method
+      - required_approval
+      - evidence
+    preconditions:
+      - target_in_scope
+      - finding_confirmed
+      - human_approval_granted
+    risk_level: high
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: true
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      exploitability_status: string
+      validation_method: string
+      required_approval: boolean
+      evidence: array
+
+  - operator_id: op_apache_httpd_path_traversal_exploit_validation
+    name: apache_httpd_path_traversal_exploit_validation
+    display_name: Apache HTTPD path traversal exploit validation
+    description: Approval-gated validation placeholder for Apache HTTPD path traversal findings. It links discovery evidence to a controlled validation record without payload construction or file-read attempts.
+    category: TA0001
+    attack_tactic_ids:
+      - TA0001
+    mapped_techniques:
+      - T1190
+    required_inputs:
+      - service_name
+      - version
+    optional_inputs:
+      - matched_cves
+      - affected_version_ranges
+      - approval_record
+    outputs:
+      - exploitability_status
+      - validation_method
+      - required_approval
+      - evidence
+    preconditions:
+      - target_in_scope
+      - finding_confirmed
+      - human_approval_granted
+    risk_level: high
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: true
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      exploitability_status: string
+      validation_method: string
+      required_approval: boolean
+      evidence: array
+
+  - operator_id: op_apache_httpd_rewrite_proxy_exploit_validation
+    name: apache_httpd_rewrite_proxy_exploit_validation
+    display_name: Apache HTTPD rewrite/proxy exploit validation
+    description: Approval-gated validation placeholder for Apache HTTPD rewrite/proxy findings. It requires module/config evidence and does not issue exploit requests.
+    category: TA0001
+    attack_tactic_ids:
+      - TA0001
+    mapped_techniques:
+      - T1190
+    required_inputs:
+      - service_name
+      - version
+    optional_inputs:
+      - matched_cves
+      - modules
+      - config_indicators
+      - approval_record
+    outputs:
+      - exploitability_status
+      - validation_method
+      - required_approval
+      - evidence
+    preconditions:
+      - target_in_scope
+      - finding_confirmed
+      - human_approval_granted
+    risk_level: high
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: true
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      exploitability_status: string
+      validation_method: string
+      required_approval: boolean
+      evidence: array
+
+  - operator_id: op_shiro_rememberme_deserialization_exploit_validation
+    name: shiro_rememberme_deserialization_exploit_validation
+    display_name: Shiro rememberMe deserialization exploit validation
+    description: Approval-gated validation placeholder for Apache Shiro rememberMe deserialization findings. It records exploitability evidence without serialized payload generation or delivery.
+    category: TA0001
+    attack_tactic_ids:
+      - TA0001
+    mapped_techniques:
+      - T1190
+    required_inputs:
+      - service_name
+    optional_inputs:
+      - matched_cves
+      - technologies
+      - cookies
+      - remember_me_cookie
+      - approval_record
+    outputs:
+      - exploitability_status
+      - validation_method
+      - required_approval
+      - evidence
+    preconditions:
+      - target_in_scope
+      - finding_confirmed
+      - human_approval_granted
+    risk_level: high
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: true
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      exploitability_status: string
+      validation_method: string
+      required_approval: boolean
+      evidence: array
+
+  - operator_id: op_public_app_exposure_exploit_validation
+    name: public_app_exposure_exploit_validation
+    display_name: Public application exposure exploit validation
+    description: Approval-gated validation wrapper for public application exposure findings. It captures validation intent and evidence without performing exploit execution.
+    category: TA0001
+    attack_tactic_ids:
+      - TA0001
+    mapped_techniques:
+      - T1190
+    required_inputs:
+      - url
+    optional_inputs:
+      - service_name
+      - version
+      - risk_indicators
+      - approval_record
+    outputs:
+      - exploitability_status
+      - validation_method
+      - required_approval
+      - evidence
+    preconditions:
+      - target_in_scope
+      - finding_confirmed
+      - human_approval_granted
+    risk_level: high
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: true
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      exploitability_status: string
+      validation_method: string
+      required_approval: boolean
+      evidence: array
+
+  - operator_id: op_exfiltration_path_control_validation
+    name: exfiltration_path_control_validation
+    display_name: Exfiltration path control validation
+    description: Approval-gated validation wrapper for exfiltration-path findings. It verifies control coverage and approval state without reading, packaging, or transmitting data.
+    category: TA0010
+    attack_tactic_ids:
+      - TA0010
+    mapped_techniques:
+      - T1041
+    required_inputs:
+      - host
+    optional_inputs:
+      - services
+      - exfiltration_path_risk_review
+      - approval_record
+    outputs:
+      - exploitability_status
+      - validation_method
+      - required_approval
+      - evidence
+    preconditions:
+      - target_in_scope
+      - finding_confirmed
+      - human_approval_granted
+    risk_level: high
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: low
+    requires_human_approval: true
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      exploitability_status: string
+      validation_method: string
+      required_approval: boolean
+      evidence: array
+
+  - operator_id: op_binary_static_triage
+    name: binary_static_triage
+    semantic_action_type: binary_static_triage
+    display_name: Binary static triage
+    description: Perform low-risk static triage on a scoped local binary artifact using controlled local-read workflow steps.
+    category: reverse
+    attack_tactic_ids:
+      - TA0043
+    mapped_techniques:
+      - T1592.002
+    required_inputs:
+      - artifact_path
+    optional_inputs:
+      - min_length
+    outputs:
+      - file_type
+      - architecture
+      - binary_protections
+      - interesting_strings
+      - imported_symbols
+      - triage_findings
+    preconditions:
+      - artifact_in_scope
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - local_atomic_runner
+      - mock_adapter
+    result_schema:
+      file_type: string
+      architecture: string
+      binary_protections: object
+      interesting_strings: array
+      imported_symbols: array
+      triage_findings: array
+
+  - operator_id: op_report_summary
+    name: report_summary
+    display_name: 报告汇总
+    description: 汇总 Action 结果并生成阶段报告数据。
+    operator_type: reporting
+    category: local_reporting
+    mapped_techniques: []
+    required_inputs:
+      - action_results
+    optional_inputs:
+      - assets
+      - findings
+    outputs:
+      - report_markdown
+      - finding_summary
+    preconditions:
+      - planning_completed
+    risk_level: low
+    side_effects:
+      network_noise: none
+      service_disruption: none
+      credential_exposure: none
+      state_change: none
+      audit_log_impact: none
+    requires_human_approval: false
+    allowed_tools:
+      - report_adapter
+      - mock_adapter
+    result_schema:
+      report_markdown: string
+      finding_summary: object
+
+  - operator_id: op_weak_credential_check
+    name: weak_credential_check
+    display_name: 弱凭据风险检查
+    description: 高风险模板占位，一阶段不自动执行。
+    category: TA0006
+    attack_tactic_ids:
+      - TA0006
+    mapped_techniques:
+      - T1110.001
+    required_inputs:
+      - host
+      - port
+      - service_name
+    optional_inputs:
+      - credential_policy
+    outputs:
+      - credential_risk_status
+      - evidence
+    preconditions:
+      - target_in_scope
+      - service_identified
+    risk_level: high
+    side_effects:
+      network_noise: medium
+      service_disruption: medium
+      credential_exposure: high
+      state_change: none
+      audit_log_impact: high
+    requires_human_approval: true
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      credential_risk_status: string
+      evidence: array
+
+  - operator_id: op_default_credential_check
+    name: default_credential_check
+    display_name: 默认凭据检查
+    description: 高风险模板占位，一阶段不自动执行。
+    category: TA0006
+    attack_tactic_ids:
+      - TA0006
+    mapped_techniques:
+      - T1110.001
+    required_inputs:
+      - host
+      - port
+      - service_name
+    optional_inputs:
+      - credential_policy
+    outputs:
+      - default_credential_risk_status
+      - evidence
+    preconditions:
+      - target_in_scope
+      - service_identified
+    risk_level: high
+    side_effects:
+      network_noise: medium
+      service_disruption: medium
+      credential_exposure: high
+      state_change: none
+      audit_log_impact: high
+    requires_human_approval: true
+    allowed_tools:
+      - mock_adapter
+    result_schema:
+      default_credential_risk_status: string
+      evidence: array

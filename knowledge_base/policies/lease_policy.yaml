@@ -1,0 +1,17 @@
+policy_id: default_stage3_lease_policy
+version: "0.1"
+lease:
+  default_ttl_seconds: 30
+  approval_lock_ttl_seconds: 300
+  supported_types:
+    - shared_read
+    - exclusive_probe
+    - exclusive_write
+    - approval_locked
+  shared_compatible_types:
+    - shared_read
+  retry_waiting_leases: true
+  release_after_execution: true
+truth:
+  require_current_version_on_acquire: true
+  require_current_version_on_execute: true

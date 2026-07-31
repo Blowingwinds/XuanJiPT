@@ -1,27 +1,3 @@
-"""Base interface for tool adapters."""
+"""Compatibility shim for legacy adapter imports."""
 
-from __future__ import annotations
-
-from abc import ABC, abstractmethod
-from typing import Any
-
-
-class BaseToolAdapter(ABC):
-    tool_id: str
-
-    @abstractmethod
-    def supports(self, operator_id: str) -> bool:
-        raise NotImplementedError
-
-    @abstractmethod
-    def build_command(self, action: dict[str, Any]) -> dict[str, Any]:
-        raise NotImplementedError
-
-    @abstractmethod
-    def execute(self, command: dict[str, Any]) -> dict[str, Any]:
-        raise NotImplementedError
-
-    @abstractmethod
-    def parse_result(self, raw_result: dict[str, Any]) -> dict[str, Any]:
-        raise NotImplementedError
-
+from tool_library.legacy_adapters.base import *  # noqa: F401,F403

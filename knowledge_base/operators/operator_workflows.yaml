@@ -1,0 +1,305 @@
+metadata:
+  library_id: t3mp3st_operator_workflow_library
+  version: "0.1"
+  description: >
+    Semantic Operator workflows built from fixed internal Atomic Actions.
+    Agent planning may select Operators only; Atomic Actions remain runtime-only.
+
+operators:
+  - operator_id: op_port_scan
+    description: Discover open ports on a scoped host.
+    category: network
+    risk_level: medium
+    planner_visible: true
+    required_inputs:
+      host:
+        type: host
+    produces:
+      - open_ports
+      - service_fingerprints
+    workflow:
+      - step_id: scan-ports-with-naabu
+        atomic_action_id: aa_naabu_port_scan
+        optional: true
+      - step_id: verify-ports-with-nmap
+        atomic_action_id: aa_nmap_port_scan
+
+  - operator_id: op_web_title
+    description: Collect the title and status of a scoped web service.
+    category: web
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      url:
+        type: url
+    produces:
+      - title
+      - status_code
+    workflow:
+      - step_id: probe-web-title
+        atomic_action_id: aa_httpx_web_probe
+
+  - operator_id: op_web_header_analysis
+    description: Collect and normalize HTTP response headers for a scoped web service.
+    category: web
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      url:
+        type: url
+    produces:
+      - status_code
+      - headers
+      - server
+      - security_headers
+    workflow:
+      - step_id: collect-http-headers
+        atomic_action_id: aa_curl_header_probe
+
+  - operator_id: op_web_tech_stack
+    description: Fingerprint web technologies for a scoped web service.
+    category: web
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      url:
+        type: url
+    produces:
+      - status_code
+      - title
+      - technologies
+      - template_matches
+    workflow:
+      - step_id: probe-web-technologies
+        atomic_action_id: aa_httpx_web_probe
+      - step_id: match-safe-nuclei-templates
+        atomic_action_id: aa_nuclei_template_scan
+        optional: true
+
+  - operator_id: op_web_content_discovery
+    description: Discover scoped web content and endpoints with controlled profiles.
+    category: web
+    risk_level: medium
+    planner_visible: true
+    required_inputs:
+      url:
+        type: url
+    produces:
+      - discovered_paths
+      - endpoints
+      - crawl_results
+    workflow:
+      - step_id: crawl-web-endpoints
+        atomic_action_id: aa_katana_crawl
+        optional: true
+      - step_id: discover-content-with-ffuf
+        atomic_action_id: aa_ffuf_content_discovery
+      - step_id: discover-content-with-gobuster
+        atomic_action_id: aa_gobuster_content_discovery
+        optional: true
+      - step_id: discover-content-with-feroxbuster
+        atomic_action_id: aa_feroxbuster_content_discovery
+        optional: true
+
+  - operator_id: op_secret_scan
+    description: Scan a scoped local repository or artifact tree for redacted secret findings.
+    category: secrets
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      artifact_path:
+        type: path
+    produces:
+      - secret_findings
+    workflow:
+      - step_id: scan-secrets-with-gitleaks
+        atomic_action_id: aa_gitleaks_secret_scan
+      - step_id: scan-secrets-with-trufflehog
+        atomic_action_id: aa_trufflehog_secret_scan
+        optional: true
+
+  - operator_id: op_dependency_vuln_scan
+    description: Scan a scoped local project or artifact tree for dependency vulnerabilities.
+    category: supply_chain
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      artifact_path:
+        type: path
+    produces:
+      - dependency_vulnerabilities
+      - container_vulnerabilities
+    workflow:
+      - step_id: scan-dependencies-with-trivy
+        atomic_action_id: aa_trivy_dependency_scan
+      - step_id: scan-dependencies-with-grype
+        atomic_action_id: aa_grype_dependency_scan
+        optional: true
+      - step_id: scan-dependencies-with-osv
+        atomic_action_id: aa_osv_dependency_scan
+        optional: true
+
+  - operator_id: op_iac_misconfig_check
+    description: Scan scoped local IaC assets for configuration findings.
+    category: cloud
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      artifact_path:
+        type: path
+    produces:
+      - iac_misconfig_findings
+    workflow:
+      - step_id: scan-iac-with-checkov
+        atomic_action_id: aa_checkov_iac_scan
+      - step_id: scan-iac-with-trivy
+        atomic_action_id: aa_trivy_dependency_scan
+        optional: true
+
+  - operator_id: op_binary_static_triage
+    description: Static triage for a scoped local binary artifact.
+    category: reverse
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      artifact_path:
+        type: path
+    required_outputs:
+      - file_type
+      - binary_protections
+      - interesting_strings
+    produces:
+      - file_type
+      - architecture
+      - binary_protections
+      - interesting_strings
+      - imported_symbols
+      - triage_findings
+    workflow:
+      - step_id: detect-file-type
+        atomic_action_id: aa_file_type_detect
+      - step_id: check-binary-protections
+        atomic_action_id: aa_binary_protection_check
+      - step_id: parse-elf-headers
+        atomic_action_id: aa_elf_header_parse
+        optional: true
+      - step_id: extract-strings
+        atomic_action_id: aa_strings_extract
+      - step_id: extract-symbol-table
+        atomic_action_id: aa_symbol_table_extract
+        optional: true
+
+  - operator_id: op_apk_decompile
+    description: Decode and decompile a scoped local APK artifact.
+    category: mobile
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      artifact_path:
+        type: path
+    produces:
+      - mobile_manifest
+      - apk_resource_tree
+      - decompiled_source
+    workflow:
+      - step_id: decode-apk-resources
+        atomic_action_id: aa_apk_resource_decode
+      - step_id: decompile-apk-source
+        atomic_action_id: aa_apk_source_decompile
+
+  - operator_id: op_mobile_static_scan
+    description: Static mobile application scan for local APK artifacts or decompiled sources.
+    category: mobile
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      artifact_path:
+        type: path
+    produces:
+      - mobile_secret
+      - exposed_endpoint
+      - mobile_static_finding
+      - insecure_api_usage
+    workflow:
+      - step_id: scan-apk-secrets
+        atomic_action_id: aa_apk_secret_scan
+      - step_id: scan-mobile-static-rules
+        atomic_action_id: aa_mobile_static_rule_scan
+
+  - operator_id: op_metadata_extract
+    description: Extract metadata from a scoped local artifact.
+    category: forensics
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      artifact_path:
+        type: path
+    produces:
+      - metadata
+    workflow:
+      - step_id: extract-metadata
+        atomic_action_id: aa_metadata_extract
+
+  - operator_id: op_yara_match
+    description: Match a scoped local artifact against controlled YARA rules.
+    category: forensics
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      artifact_path:
+        type: path
+      rules_path:
+        type: path
+    produces:
+      - artifact_signature
+    workflow:
+      - step_id: match-yara-rules
+        atomic_action_id: aa_yara_match
+
+  - operator_id: op_cloud_inventory_review
+    description: Review scoped cloud inventory through read-only provider CLI calls.
+    category: cloud
+    risk_level: medium
+    planner_visible: true
+    required_inputs:
+      cloud_scope:
+        type: object
+    produces:
+      - cloud_inventory
+      - iam_state
+    workflow:
+      - step_id: review-aws-inventory
+        atomic_action_id: aa_aws_inventory_review
+        optional: true
+      - step_id: review-azure-inventory
+        atomic_action_id: aa_azure_inventory_review
+        optional: true
+      - step_id: review-gcp-inventory
+        atomic_action_id: aa_gcp_inventory_review
+        optional: true
+
+  - operator_id: op_cloud_misconfig_review
+    description: Review scoped cloud posture and IAM risk with gated read-only tools.
+    category: cloud
+    risk_level: medium
+    planner_visible: true
+    required_inputs:
+      cloud_scope:
+        type: object
+    produces:
+      - cloud_control_findings
+      - iam_misconfig_findings
+      - cloud_attack_paths
+      - iam_privesc_paths
+    workflow:
+      - step_id: review-cloud-controls-with-prowler
+        atomic_action_id: aa_prowler_cloud_misconfig_review
+      - step_id: review-cloud-controls-with-scoutsuite
+        atomic_action_id: aa_scoutsuite_cloud_misconfig_review
+        optional: true
+      - step_id: review-cloud-paths-with-cloudfox
+        atomic_action_id: aa_cloudfox_cloud_misconfig_review
+        optional: true
+      - step_id: review-iam-paths-with-pmapper
+        atomic_action_id: aa_pmapper_cloud_misconfig_review
+        optional: true

@@ -1,0 +1,235 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1240" viewBox="0 0 1680 1240">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f2937"/>
+    </marker>
+    <style>
+      .title { font: 700 34px "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; fill: #111827; }
+      .subtitle { font: 16px "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; fill: #4b5563; }
+      .section { font: 700 18px "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; fill: #111827; }
+      .box-title { font: 700 15px "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; fill: #111827; }
+      .text { font: 12px "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; fill: #374151; }
+      .band { fill: #ffffff; stroke: #d1d5db; stroke-width: 1.5; rx: 18; }
+      .entry { fill: #eef6ff; stroke: #2563eb; stroke-width: 2; rx: 10; }
+      .agent { fill: #f0fdf4; stroke: #16a34a; stroke-width: 2; rx: 10; }
+      .guard { fill: #fff7ed; stroke: #ea580c; stroke-width: 2; rx: 10; }
+      .runtime { fill: #fef2f2; stroke: #dc2626; stroke-width: 2; rx: 10; }
+      .memory { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 2; rx: 10; }
+      .graph { fill: #ecfeff; stroke: #0891b2; stroke-width: 2; rx: 10; }
+      .kb { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 10; }
+      .output { fill: #f9fafb; stroke: #6b7280; stroke-width: 2; rx: 10; }
+      .future { fill: #ffffff; stroke: #9ca3af; stroke-width: 2; stroke-dasharray: 8 6; rx: 10; }
+      .arrow { stroke: #1f2937; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .thin { stroke: #6b7280; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .dashed { stroke: #7c3aed; stroke-width: 1.7; stroke-dasharray: 7 5; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1680" height="1240" fill="#ffffff"/>
+  <text x="60" y="62" class="title">玄机 XuanJiPT 当前模块图</text>
+  <text x="60" y="92" class="subtitle">展示当前已实现的模块边界与依赖关系：绿色为 Agent 包装层，橙色为调度/门控，紫色为黑板状态，红色为执行运行时。</text>
+
+  <rect x="50" y="125" width="485" height="255" class="band"/>
+  <text x="78" y="157" class="section">入口与第一阶段规划</text>
+
+  <rect x="90" y="185" width="180" height="62" class="entry"/>
+  <text x="108" y="211" class="box-title">agent_core/app.py</text>
+  <text x="108" y="232" class="text">命令行入口</text>
+
+  <rect x="320" y="185" width="180" height="62" class="entry"/>
+  <text x="338" y="211" class="box-title">mvp_runner.py</text>
+  <text x="338" y="232" class="text">本地 smoke 运行入口</text>
+
+  <rect x="90" y="285" width="180" height="62" class="agent"/>
+  <text x="108" y="311" class="box-title">chat.py</text>
+  <text x="108" y="332" class="text">Agent API 聊天边界</text>
+
+  <rect x="320" y="285" width="180" height="62" class="agent"/>
+  <text x="338" y="311" class="box-title">langgraph_runtime.py</text>
+  <text x="338" y="332" class="text">状态管线，未依赖外部 LangGraph</text>
+
+  <path d="M 270 216 L 320 216" class="arrow"/>
+  <path d="M 410 247 L 410 285" class="thin"/>
+
+  <rect x="590" y="125" width="500" height="255" class="band"/>
+  <text x="618" y="157" class="section">PTT-DAG 规划与校验</text>
+
+  <rect x="630" y="185" width="190" height="62" class="entry"/>
+  <text x="648" y="211" class="box-title">dag_builder/planner.py</text>
+  <text x="648" y="232" class="text">路线到 PTT-DAG</text>
+
+  <rect x="860" y="185" width="190" height="62" class="entry"/>
+  <text x="878" y="211" class="box-title">route_selector.py</text>
+  <text x="878" y="232" class="text">路线选择</text>
+
+  <rect x="630" y="285" width="190" height="62" class="guard"/>
+  <text x="648" y="311" class="box-title">stage2_contract.py</text>
+  <text x="648" y="332" class="text">接收 Agent ptt_plan</text>
+
+  <rect x="860" y="285" width="190" height="62" class="guard"/>
+  <text x="878" y="311" class="box-title">reviewers/dag_validator.py</text>
+  <text x="878" y="332" class="text">模板与策略校验</text>
+
+  <path d="M 820 216 L 860 216" class="thin"/>
+  <path d="M 820 316 L 860 316" class="arrow"/>
+  <path d="M 500 316 L 630 316" class="arrow"/>
+
+  <rect x="1145" y="125" width="485" height="255" class="band"/>
+  <text x="1173" y="157" class="section">知识库与策略</text>
+
+  <rect x="1185" y="185" width="190" height="62" class="kb"/>
+  <text x="1203" y="211" class="box-title">routes/*.yaml</text>
+  <text x="1203" y="232" class="text">路线模板</text>
+
+  <rect x="1410" y="185" width="180" height="62" class="kb"/>
+  <text x="1428" y="211" class="box-title">techniques/*.yaml</text>
+  <text x="1428" y="232" class="text">技术到算子映射</text>
+
+  <rect x="1185" y="285" width="190" height="62" class="kb"/>
+  <text x="1203" y="311" class="box-title">operators/*.yaml</text>
+  <text x="1203" y="332" class="text">算子模板、工作流、原子动作</text>
+
+  <rect x="1410" y="285" width="180" height="62" class="kb"/>
+  <text x="1428" y="311" class="box-title">policies/*.yaml</text>
+  <text x="1428" y="332" class="text">安全、审批、校验策略</text>
+
+  <path d="M 1090 316 L 1185 316" class="dashed"/>
+
+  <rect x="50" y="425" width="760" height="345" class="band"/>
+  <text x="78" y="457" class="section">第二阶段编排、调度与智能体</text>
+
+  <rect x="90" y="485" width="205" height="68" class="entry"/>
+  <text x="108" y="512" class="box-title">stage2_runtime_loop.py</text>
+  <text x="108" y="533" class="text">多 tick 运行主循环</text>
+
+  <rect x="340" y="485" width="205" height="68" class="guard"/>
+  <text x="358" y="512" class="box-title">agent_scheduler.py</text>
+  <text x="358" y="533" class="text">AgentScheduleStep 顺序编排</text>
+
+  <rect x="590" y="485" width="180" height="68" class="guard"/>
+  <text x="608" y="512" class="box-title">scheduler.py</text>
+  <text x="608" y="533" class="text">依赖释放与 ready 选择</text>
+
+  <rect x="90" y="600" width="205" height="68" class="guard"/>
+  <text x="108" y="627" class="box-title">execution_gate.py</text>
+  <text x="108" y="648" class="text">MVP 安全门控</text>
+
+  <rect x="340" y="600" width="205" height="68" class="agent"/>
+  <text x="358" y="627" class="box-title">agents/recon_agent.py</text>
+  <text x="358" y="648" class="text">安全侦察智能体包装</text>
+
+  <rect x="590" y="600" width="180" height="68" class="agent"/>
+  <text x="608" y="627" class="box-title">agents/replan_agent.py</text>
+  <text x="608" y="648" class="text">DAGPatchProposal 路径</text>
+
+  <rect x="215" y="705" width="205" height="40" class="agent"/>
+  <text x="233" y="731" class="box-title">IntentAgent / PlanAgent</text>
+
+  <rect x="465" y="705" width="205" height="40" class="agent"/>
+  <text x="483" y="731" class="box-title">ExecutionAgent 兼容层</text>
+
+  <path d="M 295 519 L 340 519" class="arrow"/>
+  <path d="M 545 519 L 590 519" class="arrow"/>
+  <path d="M 430 553 L 430 600" class="thin"/>
+  <path d="M 295 634 L 340 634" class="arrow"/>
+  <path d="M 545 634 L 590 634" class="arrow"/>
+
+  <rect x="860" y="425" width="770" height="345" class="band"/>
+  <text x="888" y="457" class="section">执行运行时与受控工具边界</text>
+
+  <rect x="900" y="485" width="210" height="68" class="runtime"/>
+  <text x="918" y="512" class="box-title">action_executor.py</text>
+  <text x="918" y="533" class="text">ready Action 执行边界</text>
+
+  <rect x="1160" y="485" width="210" height="68" class="runtime"/>
+  <text x="1178" y="512" class="box-title">operator_runtime.py</text>
+  <text x="1178" y="533" class="text">工作流驱动算子</text>
+
+  <rect x="1420" y="485" width="170" height="68" class="runtime"/>
+  <text x="1438" y="512" class="box-title">operator_library.py</text>
+  <text x="1438" y="533" class="text">元数据加载器</text>
+
+  <rect x="900" y="600" width="210" height="68" class="runtime"/>
+  <text x="918" y="627" class="box-title">operator_instantiation.py</text>
+  <text x="918" y="648" class="text">算子输入绑定器</text>
+
+  <rect x="1160" y="600" width="210" height="68" class="runtime"/>
+  <text x="1178" y="627" class="box-title">local_atomic_runner.py</text>
+  <text x="1178" y="648" class="text">仅安全本地读取</text>
+
+  <rect x="1420" y="600" width="170" height="68" class="runtime"/>
+  <text x="1438" y="627" class="box-title">recon_probe_runner.py</text>
+  <text x="1438" y="648" class="text">mock 侦察探针</text>
+
+  <rect x="1030" y="705" width="300" height="40" class="runtime"/>
+  <text x="1048" y="731" class="box-title">受控 mock 漏洞利用验证路径</text>
+
+  <path d="M 770 634 L 900 519" class="arrow"/>
+  <path d="M 1110 519 L 1160 519" class="arrow"/>
+  <path d="M 1370 519 L 1420 519" class="thin"/>
+  <path d="M 1265 553 L 1265 600" class="arrow"/>
+  <path d="M 1110 634 L 1160 634" class="thin"/>
+  <path d="M 1370 634 L 1420 634" class="thin"/>
+  <path d="M 1030 705 C 940 690 920 610 900 553" class="thin"/>
+
+  <rect x="50" y="815" width="760" height="300" class="band"/>
+  <text x="78" y="847" class="section">黑板、图记忆与图查询上下文</text>
+
+  <rect x="90" y="885" width="205" height="68" class="memory"/>
+  <text x="108" y="912" class="box-title">target_blackboard.py</text>
+  <text x="108" y="933" class="text">短期事实与 truth_version</text>
+
+  <rect x="340" y="885" width="205" height="68" class="memory"/>
+  <text x="358" y="912" class="box-title">blackboard_delta.py</text>
+  <text x="358" y="933" class="text">事实、发现、增量合并</text>
+
+  <rect x="590" y="885" width="180" height="68" class="graph"/>
+  <text x="608" y="912" class="box-title">graph_commit.py</text>
+  <text x="608" y="933" class="text">已验证增量提交</text>
+
+  <rect x="90" y="1000" width="205" height="68" class="graph"/>
+  <text x="108" y="1027" class="box-title">environment_graph.py</text>
+  <text x="108" y="1048" class="text">内存图存储</text>
+
+  <rect x="340" y="1000" width="205" height="68" class="graph"/>
+  <text x="358" y="1027" class="box-title">neo4j_environment_graph.py</text>
+  <text x="358" y="1048" class="text">Neo4j 适配边界</text>
+
+  <rect x="590" y="1000" width="180" height="68" class="graph"/>
+  <text x="608" y="1027" class="box-title">graph_context_resolver.py</text>
+  <text x="608" y="1048" class="text">仅模板化图查询</text>
+
+  <path d="M 295 919 L 340 919" class="arrow"/>
+  <path d="M 545 919 L 590 919" class="thin"/>
+  <path d="M 295 1034 L 340 1034" class="thin"/>
+  <path d="M 545 1034 L 590 1034" class="thin"/>
+  <path d="M 1005 668 C 900 760 780 870 770 919" class="dashed"/>
+
+  <rect x="860" y="815" width="770" height="300" class="band"/>
+  <text x="888" y="847" class="section">输出、测试、兼容层与未完成平台能力</text>
+
+  <rect x="900" y="885" width="210" height="68" class="output"/>
+  <text x="918" y="912" class="box-title">outputs/mvp/*.json</text>
+  <text x="918" y="933" class="text">运行结果产物</text>
+
+  <rect x="1160" y="885" width="210" height="68" class="output"/>
+  <text x="1178" y="912" class="box-title">tests/test_*runtime*.py</text>
+  <text x="1178" y="933" class="text">运行时回归测试</text>
+
+  <rect x="1420" y="885" width="170" height="68" class="output"/>
+  <text x="1438" y="912" class="box-title">PROGRESS.md</text>
+  <text x="1438" y="933" class="text">架构进度记录</text>
+
+  <rect x="900" y="1000" width="210" height="68" class="entry"/>
+  <text x="918" y="1027" class="box-title">ptt_orchestrator/*</text>
+  <text x="918" y="1048" class="text">旧导入路径兼容层</text>
+
+  <rect x="1160" y="1000" width="430" height="68" class="future"/>
+  <text x="1178" y="1027" class="box-title">尚未完成：LangGraph、LeaseManager、ArbiterAgent、HITL UI</text>
+  <text x="1178" y="1048" class="text">当前实现是顺序 MVP 编排，不是完整并发多智能体仲裁</text>
+
+  <path d="M 770 519 C 825 560 850 850 900 919" class="thin"/>
+  <path d="M 1110 919 L 1160 919" class="thin"/>
+  <path d="M 1370 919 L 1420 919" class="thin"/>
+  <path d="M 1110 1034 L 1160 1034" class="thin"/>
+</svg>
