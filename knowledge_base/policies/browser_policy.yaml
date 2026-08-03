@@ -1,0 +1,17 @@
+policy_id: default_browser_service_policy
+version: "1.0"
+browser:
+  enabled: false
+  allowed_schemes: [https]
+  max_redirects: 3
+  max_response_bytes: 2097152
+  summary_chars: 20000
+  timeout_seconds: 20
+  allowed_mime_types:
+    - text/html
+    - text/plain
+    - application/xhtml+xml
+  proxy: null
+  require_authorized_roots: true
+  reject_private_addresses: true
+  require_stable_dns_answer: true

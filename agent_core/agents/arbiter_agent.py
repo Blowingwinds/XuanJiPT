@@ -6,9 +6,9 @@ from copy import deepcopy
 from typing import Any
 
 from agent_core.action_status import transition_action_status
-from agent_core.lease_manager import LeaseManager
+from agent_core.governance.leases import LeaseManager
 from agent_core.scheduler import ready_actions
-from agent_core.stage3_policy import (
+from agent_core.governance.policy import (
     approval_reasons,
     lease_requirement_for_action,
 )
@@ -164,4 +164,3 @@ class ArbiterAgent:
             for lease in self.lease_manager.active_leases()
         }
         state["lease_events"] = self.lease_manager.events()
-

@@ -14,7 +14,7 @@ from agent_core.intent_analysis import (
     build_intent_analysis_prompt,
     parse_intent_analysis_result,
 )
-from agent_core.flow_models import public_serialize
+from agent_core.flow.models import public_serialize
 from agent_core.planning_prompt import build_agent_system_prompt
 from dag_builder.planner import plan_from_route
 from dag_builder.route_selector import select_route

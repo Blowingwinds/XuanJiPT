@@ -1,0 +1,422 @@
+version: "1.0"
+tools:
+  - tool_id: done
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: flow
+    operator_ids: [flow.done]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: ask
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: flow
+    operator_ids: [flow.ask]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: maintenance
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [delegate.maintenance]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: coder
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [delegate.coder]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: pentester
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: medium
+    approval_class: conditional
+    scope_kind: authorized_scope
+    operator_ids: [delegate.pentester]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: advice
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [delegate.advice]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: memorist
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [delegate.memorist]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: search
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [delegate.search]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: maintenance_result
+    source_kind: pentagi_registry_tool
+    disposition: result_event
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [result.maintenance]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: code_result
+    source_kind: pentagi_registry_tool
+    disposition: result_event
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [result.code]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: hack_result
+    source_kind: pentagi_registry_tool
+    disposition: result_event
+    backend_kind: native_flow
+    risk_level: medium
+    approval_class: none
+    scope_kind: task
+    operator_ids: [result.hack]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: memorist_result
+    source_kind: pentagi_registry_tool
+    disposition: result_event
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [result.memorist]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: search_result
+    source_kind: pentagi_registry_tool
+    disposition: result_event
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [result.search]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: enricher_result
+    source_kind: pentagi_registry_tool
+    disposition: result_event
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [result.enricher]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: report_result
+    source_kind: pentagi_registry_tool
+    disposition: result_event
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: flow
+    operator_ids: [result.report]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: subtask_list
+    source_kind: pentagi_registry_tool
+    disposition: result_event
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: task
+    operator_ids: [result.subtask_list]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: subtask_patch
+    source_kind: pentagi_registry_tool
+    disposition: result_event
+    backend_kind: native_flow
+    risk_level: medium
+    approval_class: conditional
+    scope_kind: task
+    operator_ids: [result.subtask_patch]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: terminal
+    source_kind: pentagi_registry_tool
+    disposition: policy_prohibited
+    backend_kind: native_flow
+    risk_level: critical
+    approval_class: required
+    scope_kind: authorized_scope
+    operator_ids: [command_recipe]
+    evidence_mode: policy_decision
+    production_enabled: false
+  - tool_id: file
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: docker_flow
+    risk_level: medium
+    approval_class: conditional
+    scope_kind: authorized_scope
+    operator_ids: [file.read_scoped, file.write_approved]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: strings
+    source_kind: kali_image_binary
+    disposition: controlled_adapter
+    backend_kind: docker_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: authorized_scope
+    operator_ids: [binary.strings_extract]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: nmap
+    source_kind: kali_image_binary
+    disposition: controlled_adapter
+    backend_kind: docker_flow
+    risk_level: medium
+    approval_class: conditional
+    scope_kind: authorized_scope
+    operator_ids: [recon.nmap_port_scan]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: browser
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: service_egress
+    operator_ids: [browser.fetch]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: google
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: service_egress
+    operator_ids: [search.google]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: duckduckgo
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: service_egress
+    operator_ids: [search.duckduckgo]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: tavily
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: service_egress
+    operator_ids: [search.tavily]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: traversaal
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: service_egress
+    operator_ids: [search.traversaal]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: perplexity
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: service_egress
+    operator_ids: [search.perplexity]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: searxng
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: service_egress
+    operator_ids: [search.searxng]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: sploitus
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: medium
+    approval_class: conditional
+    scope_kind: service_egress
+    operator_ids: [search.sploitus]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: search_in_memory
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: memory_visibility
+    operator_ids: [memory.search]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: search_guide
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: memory_visibility
+    operator_ids: [memory.guide.search]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: store_guide
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: medium
+    approval_class: conditional
+    scope_kind: memory_visibility
+    operator_ids: [memory.guide.store]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: search_answer
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: memory_visibility
+    operator_ids: [memory.answer.search]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: store_answer
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: medium
+    approval_class: conditional
+    scope_kind: memory_visibility
+    operator_ids: [memory.answer.store]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: search_code
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: memory_visibility
+    operator_ids: [memory.code.search]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: store_code
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: medium
+    approval_class: conditional
+    scope_kind: memory_visibility
+    operator_ids: [memory.code.store]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: graphiti_search
+    source_kind: pentagi_registry_tool
+    disposition: controlled_adapter
+    backend_kind: service
+    risk_level: low
+    approval_class: none
+    scope_kind: memory_visibility
+    operator_ids: [memory.graphiti.search]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: get_flow_status
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: flow
+    operator_ids: [flow.status]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: stop_flow
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: medium
+    approval_class: required
+    scope_kind: flow
+    operator_ids: [flow.stop]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: submit_flow_input
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: flow
+    operator_ids: [flow.submit_input]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: patch_flow_subtasks
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: medium
+    approval_class: conditional
+    scope_kind: task
+    operator_ids: [flow.patch_subtasks]
+    evidence_mode: structured_summary
+    production_enabled: false
+  - tool_id: wait_flow_completion
+    source_kind: pentagi_registry_tool
+    disposition: native_operation
+    backend_kind: native_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: flow
+    operator_ids: [flow.wait]
+    evidence_mode: structured_summary
+    production_enabled: false

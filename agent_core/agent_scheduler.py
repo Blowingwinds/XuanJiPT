@@ -15,6 +15,37 @@ from .target_blackboard import apply_blackboard_delta
 from .target_blackboard import initialize_target_blackboard, recent_blackboard_deltas
 
 
+SPECIALIST_ROLES = frozenset(
+    {"maintenance", "coder", "pentester", "advice", "memorist", "search"}
+)
+
+
+def build_specialist_delegation_event(
+    specialist: str,
+    *,
+    instruction: str,
+    depends_on: list[str] | tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Build a scheduler-owned delegation request, never an executable tool call."""
+
+    if specialist not in SPECIALIST_ROLES:
+        raise ValueError(f"unknown specialist role: {specialist}")
+    normalized_instruction = str(instruction).strip()
+    if not normalized_instruction:
+        raise ValueError("specialist instruction is required")
+    dependencies = tuple(
+        dict.fromkeys(str(value).strip() for value in depends_on if str(value).strip())
+    )
+    return {
+        "event_type": "task.delegation.requested",
+        "payload": {
+            "specialist": specialist,
+            "instruction": normalized_instruction,
+            "depends_on": list(dependencies),
+        },
+    }
+
+
 @dataclass(slots=True)
 class AgentScheduleStep:
     name: str

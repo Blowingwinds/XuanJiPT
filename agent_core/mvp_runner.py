@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import Any
 
 from agent_core.environment_graph import InMemoryEnvironmentGraphStore
-from agent_core.mock_exploit_validation import mock_exploit_validation_enabled
-from agent_core.stage2_contract import accept_stage1_ptt_plan
-from agent_core.stage2_runtime_loop import run_stage2_runtime_loop
+from agent_core.execution.mock_exploit_validation import mock_exploit_validation_enabled
+from agent_core.orchestration.stage2_contract import accept_stage1_ptt_plan
+from agent_core.orchestration.stage2_runtime_loop import run_stage2_runtime_loop
 
 
 DEFAULT_OUTPUT_PATH = Path("outputs/mvp/mvp-result.json")

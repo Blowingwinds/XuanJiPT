@@ -28,7 +28,7 @@ adapter_selection:
   strategy: weighted_score
   require_declared_operator_support: true
   require_input_coverage: true
-  prefer_mock_when_real_adapters_disabled: true
+  prefer_mock_when_real_adapters_disabled: false
   weights:
     capability_match: 0.4
     output_coverage: 0.3
@@ -44,6 +44,42 @@ result_handling:
 real_execution:
   real_adapters_enabled: false
   enabled_real_tools: []
+
+capability_routing:
+  allow_preproduction: false
+  require_backend_health: true
+  backends:
+    docker_flow:
+      enabled: false
+      capabilities:
+        - file
+        - strings
+        - nmap
+    service:
+      enabled: false
+      capabilities: []
+    persisted_job:
+      enabled: false
+      capabilities: []
+    native_flow:
+      enabled: false
+      capabilities: []
+
+container:
+  enabled: false
+  image: vxcontrol/kali-linux:latest
+  enabled_tools:
+    - file
+    - strings
+    - nmap
+  sandbox_profile: network_read
+  network_mode: bridge
+  memory_limit: 1g
+  nano_cpus: 1000000000
+  pids_limit: 256
+  user: "65532:65532"
+  timeout_seconds: 30
+  output_limit_bytes: 1048576
 
 local_process:
   allowed_executables:

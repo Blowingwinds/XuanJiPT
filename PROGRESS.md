@@ -2,6 +2,74 @@
 
 Last updated: 2026-07-31
 
+## Package Reorganization Phase 1.5
+
+The active runtime was reorganized into explicit domain packages without
+changing Flow, execution, policy, database, event, or CLI behavior.
+
+- Added canonical `agent_core.flow`, `governance`, `blackboard`, `execution`,
+  `evidence`, `reporting`, and `orchestration` packages.
+- Preserved existing flat `agent_core.*` imports with thin compatibility
+  exports; compatibility modules contain no business logic.
+- Grouped tests under `tests/flow`, `tests/execution`, `tests/governance`, and
+  `tests/architecture`.
+- Recorded ownership and dependency rules in
+  `docs/开发文档/package_architecture.md`.
+- Updated the PentAGI full-migration roadmap to place future modules in the
+  canonical domain packages.
+
+Focused verification after the move:
+
+```text
+tests/flow: 94 passed
+tests/execution: 30 passed
+tests/governance + tests/architecture: 17 passed
+Full regression: 141 passed in 14.93s
+python -m compileall -q agent_core tool_library: exit 0
+Canonical and compatibility import smoke: 86 modules imported
+Flow CLI and Stage 6 compatibility CLI help: exit 0
+```
+
+## Real Tool Execution Backend Phase 1
+
+The first Flow-scoped Docker execution slice was implemented on 2026-07-31.
+
+Implemented scope:
+
+- Added typed structured invocation, tool-health, backend-result, and Adapter
+  registry contracts under `tool_library`.
+- Added a lazy Docker SDK engine and backend that reuse one labeled sandbox per
+  Flow, pass argv without LLM-authored shell text, perform in-container tool
+  health checks, and bound combined stdout/stderr.
+- Added controlled `file`, `strings`, and `nmap` adapters. Nmap XML is parsed
+  into port/service facts before any Blackboard merge.
+- Added `SQLiteLeaseManager` with Flow namespaces, WAL transactions,
+  cross-process conflict checks, expiry recovery, persisted events, and
+  monotonic fencing tokens.
+- Wired the durable Flow application to the SQLite Action lease database while
+  preserving the in-memory manager for standalone deterministic runtimes.
+- Propagated Flow, Task, scope, lease, truth-version, and fencing identity
+  through `LeasedExecutionAgent` into the Atomic Action invocation.
+- Added policy-controlled Docker runtime construction. Docker execution remains
+  disabled by default and raw terminal/high-risk tools are not exposed.
+
+Focused verification completed before full regression:
+
+```text
+Phase 1 + Stage 6/Flow CLI selection: 48 passed in 3.89s
+Stage 4 identity and integration selection: 11 passed in 2.90s
+Full regression: 132 passed in 15.15s
+python -m compileall -q agent_core tool_library: exit 0
+Default-policy runtime: HybridAtomicActionRunner
+```
+
+The Docker backend is covered with fake-engine unit and integration tests. A
+live Docker daemon smoke test has not been run yet, and container execution
+remains disabled by default.
+
+Implementation checklist:
+`docs/superpowers/plans/2026-07-31-real-tool-execution-backend-phase1.md`.
+
 ## System Flow P0 Closure Marker
 
 The durable natural-language Flow runtime and realtime event overhaul closed on
@@ -1390,6 +1458,95 @@ P0 local MVP runner completed on 2026-07-13:
 ```text
 python -m agent_core.mvp_runner --input inputs/examples/input_basic_assessment.json --output outputs/mvp/mvp-result.json
 ```
+
+## 2026-07-31 PentAGI Tool Migration Tasks 7-12 Checkpoint
+
+Plan source:
+
+- `docs/superpowers/plans/2026-07-31-pentagi-full-tool-migration-roadmap.md`
+- Tasks 7-12 and the deferred Task 4 browser/search evidence item are checked
+  complete in the plan.
+
+Completed capability groups:
+
+- Task 7, controlled file and command-recipe adapters:
+  - Flow-scoped reads below `/work` with EvidenceBlobStore capture.
+  - Approval-bound, truth-version checked, atomic file replacement.
+  - Schema-validated command recipes with fixed executable/argv ownership.
+  - Raw command strings, arbitrary executables, detach requests, shell
+    metacharacters, and unregistered recipes are rejected.
+  - PentAGI `terminal` remains permanently rejected with
+    `terminal_raw_shell_prohibited`.
+- Task 8, browser service:
+  - Typed `markdown`, `html`, and `links` modes over HTTPX.
+  - URL/root normalization, redirect revalidation, MIME and response-size
+    limits, credential URL rejection, public-IP checks, and DNS rebinding
+    protection.
+  - Full response bodies are persisted as encrypted evidence blobs before
+    structured output is returned.
+- Task 9, Internet search providers:
+  - Offline-tested adapters for Google, DuckDuckGo, Tavily, Traversaal,
+    Perplexity, SearXNG, and Sploitus.
+  - Unified normalized results, secret-reference resolution, result caps,
+    URL sanitization, typed failures, and explicit-only fallback chains.
+  - Provider response payloads are stored in EvidenceBlobStore.
+- Task 10, vector and Graphiti memory compatibility:
+  - Typed vector/graph protocols with tenant, Flow, Task, language, type, and
+    temporal filtering enforced again after backend return.
+  - Seven bounded predefined Graphiti templates; raw SQL, Cypher, and arbitrary
+    graph traversal inputs are prohibited.
+  - Sensitive writes require redaction, Flow/Action-bound approval, and an
+    audit sink.
+- Task 11, native Flow tools:
+  - `get_flow_status`, `stop_flow`, `submit_flow_input`,
+    `patch_flow_subtasks`, and `wait_flow_completion` call FlowService directly.
+  - Current-Flow ownership, structured stop confirmation, typed input, DAG
+    patch validation, and bounded event-driven waiting are enforced.
+- Task 12, native PentAGI mappings:
+  - All 23 non-adapter compatibility names have exact native mappings.
+  - Specialist delegation, interrupts, barriers, reports, results, and DAG
+    patches emit typed native events instead of executable tool calls.
+  - Result tools cannot report success without a terminal Action and verified
+    evidence references; caller claims cannot impersonate either condition.
+
+Fresh verification evidence:
+
+- Tasks 7-12 focused suite: `99 passed`.
+- Full repository suite: `290 passed in 20.98s`.
+- `python -m compileall -q agent_core tool_library tests`: passed.
+- `git diff --check`: no patch errors; only existing LF/CRLF conversion
+  warnings were reported.
+- No configured live search provider was available, so Task 9 verification was
+  intentionally offline with HTTPX fake transports.
+- No Git commit was created. Existing user/worktree changes were preserved.
+
+Kali image supply finding:
+
+- The repository contains no Kali Dockerfile, Compose definition, or image
+  archive.
+- Disabled policy currently references `vxcontrol/kali-linux:latest` for
+  compatibility discovery only.
+- Runtime calls `client.containers.run(image, ...)`; it does not build, pull, or
+  verify an image digest.
+- README requires an approved digest before real execution but does not provide
+  a build/pull workflow.
+- This workstation currently has neither the Docker CLI nor the Python
+  `docker` package available, so live Docker verification cannot run here.
+
+Next implementation boundary:
+
+- Task 13 requires an approved immutable image digest before inventory can be
+  generated, while the current roadmap places reproducible image/SBOM work in
+  Task 17. Resolve this dependency first with a Task 13A/Task 17 prerequisite
+  slice:
+  - add a digest-pinned, non-root controlled tool image definition;
+  - add an explicit build/pull/verify command outside Action execution;
+  - reject tag-only, missing, or digest-mismatched runtime images;
+  - document Docker Desktop/daemon and registry prerequisites;
+  - keep runtime pull policy `never` and all real capabilities disabled.
+- After an approved image is locally available, execute Task 13 to generate the
+  complete Kali binary inventory, classify every executable, and add controlled
+  Operator families incrementally.
 
 ## Stage 5 Closure Marker
 

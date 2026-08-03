@@ -6,7 +6,7 @@ import argparse
 from typing import Callable
 
 from agent_core.chat import run_interactive_chat
-from agent_core.flow_cli import build_flow_application
+from agent_core.flow.cli import build_flow_application
 from agent_core.orchestrator import run_mock_assessment
 from agent_core.reporting import write_pdf_report
 

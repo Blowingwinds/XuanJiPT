@@ -1,0 +1,31 @@
+version: "1.0"
+recipes:
+  - recipe_id: http_probe
+    executable: curl
+    argv:
+      - curl
+      - --fail
+      - --silent
+      - --show-error
+      - --max-time
+      - "20"
+      - --
+      - "https://{host}:{port}/"
+    parameters:
+      host:
+        type: string
+        required: true
+        pattern: "(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+        authorized_scope: true
+      port:
+        type: integer
+        required: true
+        minimum: 1
+        maximum: 65535
+    timeout_seconds:
+      minimum: 1
+      maximum: 20
+      default: 20
+    sandbox_profile: network_read
+    side_effects: none
+    parser: text_summary

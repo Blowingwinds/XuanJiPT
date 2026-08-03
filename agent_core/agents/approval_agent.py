@@ -6,8 +6,8 @@ from copy import deepcopy
 from typing import Any
 
 from agent_core.action_status import transition_action_status
-from agent_core.approval import apply_approval_decision
-from agent_core.lease_manager import LeaseManager
+from agent_core.governance.approval import apply_approval_decision
+from agent_core.governance.leases import LeaseManager
 from agent_core.state import Blackboard
 
 
@@ -194,4 +194,3 @@ def _stale_event(
     event["requested_decision"] = event["decision"]
     event["decision"] = "stale"
     return event
-

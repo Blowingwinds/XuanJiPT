@@ -1,0 +1,29 @@
+policy_id: default_search_service_policy
+version: "1.0"
+search:
+  enabled: false
+  timeout_seconds: 20
+  result_cap: 10
+  fallback_chains: {}
+  providers:
+    google:
+      endpoint: https://customsearch.googleapis.com/customsearch/v1
+      secret_ref: search/google/api_key
+    duckduckgo:
+      endpoint: https://api.duckduckgo.com/
+      secret_ref: search/duckduckgo/api_key
+    tavily:
+      endpoint: https://api.tavily.com/search
+      secret_ref: search/tavily/api_key
+    traversaal:
+      endpoint: https://api.traversaal.ai/search
+      secret_ref: search/traversaal/api_key
+    perplexity:
+      endpoint: https://api.perplexity.ai/chat/completions
+      secret_ref: search/perplexity/api_key
+    searxng:
+      endpoint: https://searxng.invalid/search
+      secret_ref: search/searxng/api_key
+    sploitus:
+      endpoint: https://sploitus.com/search
+      secret_ref: search/sploitus/api_key

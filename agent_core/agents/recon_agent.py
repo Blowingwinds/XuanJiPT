@@ -6,9 +6,9 @@ from copy import deepcopy
 from typing import Any
 
 from agent_core.action_status import transition_action_status
-from agent_core.recon_probe_runner import MockReconProbeRunner, ReconProbeRunner
+from agent_core.execution.recon_probe_runner import MockReconProbeRunner, ReconProbeRunner
 from agent_core.scheduler import ready_actions
-from agent_core.target_blackboard import apply_blackboard_delta
+from agent_core.blackboard.target import apply_blackboard_delta
 
 from .base import append_agent_trace
 

@@ -24,6 +24,17 @@ User goal / environment profile
 - PTT-DAG output must pass programmatic validation before downstream use.
 - High-risk Actions must enter `waiting_approval`.
 
+## Package Layout
+
+Active implementations are grouped by domain below `agent_core`: `flow`,
+`governance`, `blackboard`, `execution`, `evidence`, `reporting`, and
+`orchestration`. Existing flat imports remain compatibility facades, while new
+code must use the domain paths. Tool adapters and backends remain isolated in
+`tool_library`.
+
+See [package architecture](docs/开发文档/package_architecture.md) for ownership,
+dependency direction, compatibility rules, and placement guidance.
+
 ## Durable Flow Runtime
 
 Natural-language Flow is the primary application entry. Raw input is committed
@@ -73,12 +84,12 @@ Current test status:
 
 ```text
 python -m pytest -q
-94 passed
+290 passed
 ```
 
-This is the current post-migration smoke/regression suite, not the full
-historical phase-one test coverage. See `docs/testing.md` for the current
-coverage boundary and restoration order.
+This is the current package-reorganization and PentAGI Tasks 1-12 regression
+suite. The implementation boundary and remaining Tasks 13-18 are tracked in
+`docs/superpowers/plans/2026-07-31-pentagi-full-tool-migration-roadmap.md`.
 
 ## Local MVP Runner
 
@@ -181,8 +192,10 @@ python -m agent_core.stage3_mvp_runner --input inputs/examples/input_basic_asses
 The first path completes all nine Actions using six explicit approval records.
 The second completes safe reconnaissance and returns
 `waiting_for_approval`; this is a controlled paused result, not a CLI failure.
-Stage 3 uses deterministic in-memory leases and defaults to the existing safe
-local/mock execution path.
+Standalone Stage 3 uses deterministic in-memory leases and defaults to the
+existing safe local/mock execution path. The durable Flow application injects
+`SQLiteLeaseManager`, namespaced by Flow, so Action conflicts and approval locks
+survive worker-process and checkpoint restarts.
 
 ## Stage 4 Execution Backend Foundation
 
@@ -253,6 +266,50 @@ process, raw process output is not written to TargetBlackboard, and execution
 still passes through `ArbiterAgent`, a Stage 3 shared-read lease, and
 `LeasedExecutionAgent`. There is no Mock, Fixture, remote, MCP, or Docker
 fallback in this path.
+
+### Flow-Scoped Docker Backend Phase 1
+
+The first Docker execution slice preserves the same governed execution path:
+
+```text
+ArbiterAgent -> Action lease/HITL -> LeasedExecutionAgent
+  -> OperatorRuntime -> AtomicActionAdapter
+  -> one reusable Docker sandbox per Flow
+  -> parsed AtomicActionResult -> BlackboardDelta -> TargetBlackboard
+```
+
+`file`, `strings`, and `nmap` have controlled adapters. They construct fixed
+argv values; no adapter accepts an LLM-authored command string. `nmap` emits XML
+and only parsed port/service facts reach TargetBlackboard. Docker stdout and
+stderr remain backend data and are not copied into Blackboard facts or traces.
+
+The Docker SDK is imported lazily. The default policy remains disabled and does
+not contact a Docker daemon. To prepare an environment, install the runtime
+dependencies and then explicitly enable the container backend:
+
+```text
+python -m pip install -r requirements-runtime.txt
+```
+
+```yaml
+container:
+  enabled: true
+  image: your-registry/xuanji-tools@sha256:<approved-digest>
+  enabled_tools:
+    - file
+    - strings
+    - nmap
+```
+
+The runtime creates one labeled container and named work volume per Flow, uses
+structured `docker exec` calls without TTY, drops capabilities before adding the
+selected profile allowance, applies CPU/memory/PID limits, and rejects host
+network mode. It never mounts the Docker socket or repository root. The bundled
+tag in the disabled default policy is for compatibility discovery only; pin an
+approved image digest before enabling real execution.
+
+Raw terminal, detached commands, browser/search services, exploitation tools,
+and state-changing adapters are not enabled in this phase.
 
 ## Stage 5 Evidence and Reporting
 

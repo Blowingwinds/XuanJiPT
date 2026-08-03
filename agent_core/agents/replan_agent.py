@@ -7,8 +7,8 @@ from typing import Any
 
 from agent_core.dag_patch_applier import apply_dag_patch_proposal
 from agent_core.dag_patch import action_nodes
-from agent_core.operator_instantiation import instantiate_action_from_context
-from agent_core.target_blackboard import recent_blackboard_deltas
+from agent_core.execution.operator_instantiation import instantiate_action_from_context
+from agent_core.blackboard.target import recent_blackboard_deltas
 from knowledge_base.loaders import load_yaml
 
 from .base import append_agent_trace

@@ -10,6 +10,7 @@ approval:
     - critical
   required_for_categories:
     - credential_risk
+    - workspace_file_write
   status_when_required: waiting_approval
 
 decisions:
@@ -32,3 +33,7 @@ execution_after_approval:
   require_scope_revalidation: true
   require_policy_revalidation: true
 
+file_writes:
+  require_structured_approval: true
+  bind_approval_to_flow_action_and_truth_version: true
+  require_atomic_replace: true

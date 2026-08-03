@@ -5,7 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from ..blackboard_summary import build_blackboard_summary, render_blackboard_summary
+from ..blackboard.summary import build_blackboard_summary, render_blackboard_summary
 from ..evidence import EvidenceStore, evidence_records_from_delta
 
 

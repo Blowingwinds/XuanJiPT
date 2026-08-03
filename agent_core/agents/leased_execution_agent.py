@@ -6,17 +6,17 @@ from copy import deepcopy
 from typing import Any
 
 from agent_core.action_status import transition_action_status
-from agent_core.execution_gate import MinimalExecutionGate
-from agent_core.lease_manager import LeaseManager
-from agent_core.mock_exploit_validation import (
+from agent_core.execution.execution_gate import MinimalExecutionGate
+from agent_core.governance.leases import LeaseManager
+from agent_core.execution.mock_exploit_validation import (
     build_mock_exploit_validation_delta,
     is_authorized_mock_exploit_validation,
 )
-from agent_core.operator_runtime import OperatorRuntime
-from agent_core.recon_probe_runner import MockReconProbeRunner, ReconProbeRunner
-from agent_core.stage4_runtime import build_policy_controlled_operator_runtime
-from agent_core.stage3_policy import MATERIAL_EFFECT_FIELDS, MATERIAL_EFFECT_LEVELS
-from agent_core.target_blackboard import apply_blackboard_delta
+from agent_core.execution.operator_runtime import OperatorRuntime
+from agent_core.execution.recon_probe_runner import MockReconProbeRunner, ReconProbeRunner
+from agent_core.orchestration.stage4_runtime import build_policy_controlled_operator_runtime
+from agent_core.governance.policy import MATERIAL_EFFECT_FIELDS, MATERIAL_EFFECT_LEVELS
+from agent_core.blackboard.target import apply_blackboard_delta
 
 
 class LeasedExecutionAgent:
@@ -127,9 +127,11 @@ class LeasedExecutionAgent:
                     operator_result = self.operator_runtime.execute(
                         action,
                         execution_context=_execution_context(
+                            next_state,
                             action,
                             lease_id=lease_id,
                             truth_version=current_truth_version,
+                            fencing_token=lease.get("fencing_token"),
                         ),
                     )
                     delta = operator_result.blackboard_delta
@@ -301,15 +303,31 @@ def _approval_is_current(action: dict[str, Any], truth_version: int) -> bool:
 
 
 def _execution_context(
+    state: dict[str, Any],
     action: dict[str, Any],
     *,
     lease_id: str,
     truth_version: int,
+    fencing_token: Any = None,
 ) -> dict[str, Any]:
+    identity = dict(state.get("execution_identity") or {})
+    request = dict(state.get("request") or {})
+    authorized_scope = (
+        identity.get("authorized_scope")
+        or state.get("authorized_scope")
+        or request.get("scope")
+        or []
+    )
     context: dict[str, Any] = {
         "lease_id": lease_id,
         "truth_version": truth_version,
+        "flow_id": str(identity.get("flow_id") or state.get("flow_id") or ""),
+        "task_id": str(identity.get("task_id") or state.get("task_id") or ""),
+        "agent_id": LeasedExecutionAgent.name,
+        "authorized_scope": [str(item) for item in authorized_scope],
     }
+    if fencing_token is not None:
+        context["fencing_token"] = int(fencing_token)
     artifact_path = (action.get("parameters") or {}).get("artifact_path")
     if artifact_path:
         context["allowed_paths"] = [str(artifact_path)]

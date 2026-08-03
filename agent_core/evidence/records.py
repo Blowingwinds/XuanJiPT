@@ -32,6 +32,7 @@ class EvidenceRecord:
             raise ValueError("evidence_id is required")
         if not self.evidence_ref:
             raise ValueError("evidence_ref is required")
+        object.__setattr__(self, "evidence_ref", str(self.evidence_ref))
         if not self.source_action_id:
             raise ValueError("source_action_id is required")
         if not self.observed_at:

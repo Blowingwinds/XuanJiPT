@@ -240,6 +240,24 @@ def test_controlled_boundaries_receive_unchanged_contracts() -> None:
     assert result["stage3_state"]["validation_valid"] is True
 
 
+def test_stage6_passes_injected_operator_runtime_to_stage3() -> None:
+    captured = []
+    sentinel_runtime = object()
+
+    def runner(state: dict, **kwargs):
+        captured.append(kwargs.pop("operator_runtime"))
+        return run_stage3_runtime_loop(state, **kwargs)
+
+    runtime = Stage6Runtime(
+        stage3_runner=runner,
+        operator_runtime=sentinel_runtime,
+    )
+
+    runtime.invoke_task(_safe_request(thread_id="thread-operator-runtime"))
+
+    assert captured == [sentinel_runtime]
+
+
 def test_node_failure_emits_failed_event_and_reraises() -> None:
     sink = CollectingSink()
 
