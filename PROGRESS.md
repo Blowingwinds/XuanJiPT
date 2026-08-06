@@ -2,6 +2,26 @@
 
 Last updated: 2026-08-06
 
+## 2026-08-06 GitHub Code-Only Workspace Synchronization
+
+The working tree was manually organized and the application changes were
+published without committing the locally generated Kali image payload:
+
+- code-only commit `c9de51d` (`Complete preproduction Flow and tool migration
+  gates`) is pushed to `origin/codex/flow-p0-realtime-overhaul`, and an
+  independent `git ls-remote` check returned the same object ID;
+- `docker/tools/kali-package-bundle/` remains available locally for offline
+  Docker builds but is ignored by `.gitignore`, so its `.deb` packages and APT
+  indexes are not part of the GitHub commit graph;
+- `.env`, `outputs/`, pytest caches, and Python caches remain ignored and were
+  not staged;
+- fresh verification after the code-only cleanup: `481 passed, 7 skipped`,
+  `python -m compileall -q agent_core tool_library tests scripts` passed, and
+  `verify_preproduction_readiness.py --require-ready` returned
+  `valid=true`, `full_flow_execution_ready=true`, with no readiness blockers;
+- the default policy remains fail-closed and production execution remains
+  disabled.
+
 ## 2026-08-06 Status Reconciliation And Fresh Baseline
 
 The current working tree was rechecked before entering the next live gate:
@@ -11,9 +31,9 @@ The current working tree was rechecked before entering the next live gate:
 - `git diff --check` -> passed, with only existing LF/CRLF conversion warnings;
 - `python scripts/verify_preproduction_readiness.py --require-ready` ->
   `valid=true`, `full_flow_execution_ready=true`;
-- the branch remains `codex/flow-p0-realtime-overhaul`, ahead of its remote by
-  one commit, with the runtime, policy, test, image, and documentation work
-  still uncommitted in the working tree.
+- the branch is `codex/flow-p0-realtime-overhaul`; the runtime, policy, test,
+  image-definition, and documentation work is recorded in the code-only
+  commit above, while the generated local Kali bundle remains outside Git.
 
 Wave 2 deterministic replan, repository-scoped local image cleanup, and the
 real natural-language CLI Flow are now accepted in the dated checkpoints below.
