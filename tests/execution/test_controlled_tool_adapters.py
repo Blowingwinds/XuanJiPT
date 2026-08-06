@@ -60,9 +60,19 @@ def test_nmap_adapter_builds_fixed_argv_for_scoped_host() -> None:
 
     assert spec.argv == (
         "nmap",
+        "--unprivileged",
         "-Pn",
         "-sT",
         "-sV",
+        "--version-light",
+        "-n",
+        "-T3",
+        "--top-ports",
+        "100",
+        "--max-retries",
+        "1",
+        "--host-timeout",
+        "120s",
         "-oX",
         "-",
         "--",
@@ -70,6 +80,7 @@ def test_nmap_adapter_builds_fixed_argv_for_scoped_host() -> None:
     )
     assert spec.flow_id == "flow-001"
     assert spec.sandbox_profile == "network_read"
+    assert spec.egress_targets == ("192.0.2.10",)
 
 
 @pytest.mark.parametrize(
@@ -139,6 +150,15 @@ def test_file_adapter_builds_fixed_argv_and_parses_description() -> None:
     }
 
 
+def test_file_adapter_caps_the_structured_description() -> None:
+    inputs = {"artifact_path": "/work/uploads/app.bin"}
+
+    parsed = FileTypeCommandAdapter().parse(_success(b"A" * 5_000), inputs)
+
+    assert len(parsed.outputs["file_type"]) == 4_096
+    assert parsed.outputs["file_type_truncated"] is True
+
+
 def test_strings_adapter_uses_fixed_minimum_and_returns_bounded_lines() -> None:
     adapter = StringsCommandAdapter()
     inputs = adapter.validate(
@@ -164,6 +184,40 @@ def test_strings_adapter_uses_fixed_minimum_and_returns_bounded_lines() -> None:
         "Authorization: token",
     ]
     assert parsed.outputs["string_indicators"] == ["url", "auth_header"]
+
+
+def test_strings_adapter_caps_line_count_and_line_length() -> None:
+    lines = ["A" * 5_000, *(f"value-{index}" for index in range(1_099))]
+
+    parsed = StringsCommandAdapter().parse(
+        _success(("\n".join(lines) + "\n").encode("utf-8")),
+        {"artifact_path": "/work/uploads/app.bin", "min_length": 4},
+    )
+
+    assert len(parsed.outputs["interesting_strings"]) == 1_024
+    assert len(parsed.outputs["interesting_strings"][0]) == 4_096
+    assert parsed.outputs["string_count"] == 1_100
+    assert parsed.outputs["strings_truncated"] is True
+
+
+def test_nmap_adapter_caps_structured_service_records() -> None:
+    ports = "".join(
+        (
+            f'<port protocol="tcp" portid="{port}">'
+            '<state state="open"/>'
+            '<service name="http" product="server" version="1.0"/>'
+            "</port>"
+        )
+        for port in range(1, 1_101)
+    )
+    xml = f"<nmaprun><host><ports>{ports}</ports></host></nmaprun>".encode()
+
+    parsed = NmapCommandAdapter().parse(_success(xml), {"host": "192.0.2.10"})
+
+    assert len(parsed.outputs["open_ports"]) == 1_024
+    assert len(parsed.outputs["service_fingerprints"]) == 1_024
+    assert parsed.outputs["open_service_count"] == 1_100
+    assert parsed.outputs["services_truncated"] is True
 
 
 def test_adapter_propagates_backend_failure_without_raw_output() -> None:

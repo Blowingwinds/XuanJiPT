@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from copy import deepcopy
 from typing import Any
+from urllib.parse import urlsplit
 
 from dag_builder.models import ACTION_STATUSES
 from knowledge_base.loaders import load_yaml
 
 from .action_status import transition_action_status
+from .flow.input import ScopePolicy
 from .dag_patch import (
     PATCH_TYPES,
     PatchValidationResult,
@@ -60,11 +62,22 @@ def validate_dag_patch_proposal(
 
     allowed = set(allowed_patch_types or PATCH_TYPES)
     context = _load_patch_context()
+    authorized_scope = tuple(
+        str(item)
+        for item in (state.get("execution_identity") or {}).get("authorized_scope", ())
+    )
     for index, patch in enumerate(patches):
         if not isinstance(patch, dict):
             errors.append(f"patches[{index}] must be an object")
             continue
-        _validate_patch(patch, dag, allowed, context, errors)
+        _validate_patch(
+            patch,
+            dag,
+            allowed,
+            context,
+            errors,
+            authorized_scope=authorized_scope,
+        )
 
     return PatchValidationResult(valid=not errors, errors=errors, warnings=warnings)
 
@@ -75,6 +88,8 @@ def _validate_patch(
     allowed_patch_types: set[str],
     context: dict[str, Any],
     errors: list[str],
+    *,
+    authorized_scope: tuple[str, ...],
 ) -> None:
     op = patch.get("op")
     if op not in PATCH_TYPES:
@@ -83,6 +98,8 @@ def _validate_patch(
     if op not in allowed_patch_types:
         errors.append(f"patch op is not allowed: {op}")
         return
+
+    _validate_patch_scope(patch, authorized_scope, errors)
 
     if op in {"prune_action", "suspend_action", "resume_action"}:
         _validate_status_patch(patch, dag, errors)
@@ -98,6 +115,44 @@ def _validate_patch(
     elif op == "request_user_clarification":
         if not patch.get("question"):
             errors.append("request_user_clarification requires question")
+
+
+def _validate_patch_scope(
+    patch: dict[str, Any],
+    authorized_scope: tuple[str, ...],
+    errors: list[str],
+) -> None:
+    if not authorized_scope:
+        return
+    policy = ScopePolicy()
+    values: list[tuple[str, Any]] = []
+    for field in ("target", "host", "url"):
+        if field in patch:
+            values.append((field, patch.get(field)))
+        inputs = patch.get("inputs")
+        if isinstance(inputs, dict) and field in inputs:
+            values.append((f"inputs.{field}", inputs.get(field)))
+    for field, value in values:
+        if not isinstance(value, str) or not value.strip():
+            continue
+        candidate = _scope_host(value)
+        if not policy.contains(candidate, authorized_scope):
+            errors.append(
+                f"patch {patch.get('op')} {field} {value!r} is outside authorized scope"
+            )
+
+
+def _scope_host(value: str) -> str:
+    """Extract the host from a URL or host:port without widening scope."""
+
+    text = str(value).strip()
+    try:
+        parsed = urlsplit(text if "://" in text else f"//{text}")
+        if parsed.hostname:
+            return parsed.hostname
+    except ValueError:
+        pass
+    return text
 
 
 def _validate_status_patch(

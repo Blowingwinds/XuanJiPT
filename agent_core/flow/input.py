@@ -149,7 +149,16 @@ class NaturalLanguageInputAdapter:
         if not str(raw_text).strip():
             return FlowInputAnalysis(error_code="input_empty")
         try:
-            payload = self.analyzer.analyze(raw_text)
+            analyze_with_context = getattr(self.analyzer, "analyze_with_context", None)
+            if callable(analyze_with_context):
+                payload = analyze_with_context(
+                    raw_text,
+                    flow_id=flow_id,
+                    task_id=task_id,
+                    action_id="intent-analysis",
+                )
+            else:
+                payload = self.analyzer.analyze(raw_text)
         except Exception:
             return FlowInputAnalysis(error_code="intent_analyzer_error")
         if isinstance(payload, str):

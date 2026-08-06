@@ -17,12 +17,34 @@ operators:
     produces:
       - open_ports
       - service_fingerprints
+      - open_service_count
+      - services_truncated
     workflow:
       - step_id: scan-ports-with-naabu
         atomic_action_id: aa_naabu_port_scan
         optional: true
       - step_id: verify-ports-with-nmap
         atomic_action_id: aa_nmap_port_scan
+
+  - operator_id: op_tls_certificate
+    description: Review the negotiated TLS protocol, cipher, and peer identity on a scoped endpoint.
+    category: tls
+    risk_level: low
+    planner_visible: true
+    required_inputs:
+      host:
+        type: host
+      port:
+        type: port
+    produces:
+      - tls_endpoint
+      - protocol
+      - cipher
+      - peer_subject
+      - verification
+    workflow:
+      - step_id: probe-tls-with-openssl
+        atomic_action_id: aa_openssl_tls_probe
 
   - operator_id: op_web_title
     description: Collect the title and status of a scoped web service.
@@ -175,6 +197,9 @@ operators:
       - interesting_strings
       - imported_symbols
       - triage_findings
+      - file_type_truncated
+      - string_count
+      - strings_truncated
     workflow:
       - step_id: detect-file-type
         atomic_action_id: aa_file_type_detect

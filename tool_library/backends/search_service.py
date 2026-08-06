@@ -11,6 +11,7 @@ import httpx
 
 from agent_core.evidence.blob_store import EvidenceBlobStore
 from tool_library.execution_models import AtomicActionResult, ToolHealth
+from tool_library.network_policy import EgressRequest, NetworkPolicy
 
 
 SEARCH_PROVIDERS = (
@@ -40,10 +41,14 @@ class SearchServiceBackend:
         evidence_store: EvidenceBlobStore,
         transport: httpx.BaseTransport | None = None,
         secret_resolver: Callable[[str], str] | None = None,
+        secret_broker: Any | None = None,
+        network_policy: NetworkPolicy | None = None,
     ) -> None:
         self.policy = dict(policy)
         self.evidence_store = evidence_store
         self.secret_resolver = secret_resolver
+        self.secret_broker = secret_broker
+        self.network_policy = network_policy
         self._client = httpx.Client(
             transport=transport,
             timeout=float(self.policy.get("timeout_seconds", 20)),
@@ -82,7 +87,13 @@ class SearchServiceBackend:
                 )
                 break
             try:
-                response = self._request(selected, configured[selected], query, max_results)
+                response = self._request(
+                    selected,
+                    configured[selected],
+                    query,
+                    max_results,
+                    context=context,
+                )
                 reference = self.evidence_store.put(
                     response.content,
                     _evidence_metadata(context, selected),
@@ -158,14 +169,64 @@ class SearchServiceBackend:
         config: Mapping[str, Any],
         query: str,
         max_results: int,
+        *,
+        context: Mapping[str, Any],
     ) -> httpx.Response:
         endpoint = _provider_endpoint(config.get("endpoint"))
+        if self.network_policy is not None:
+            scope = tuple(str(value) for value in (context.get("authorized_scope") or ()))
+            if not scope:
+                scope = tuple(
+                    str(value)
+                    for value in (self.network_policy.policy.get("allowed_urls") or ())
+                )
+            decision = self.network_policy.decide(
+                EgressRequest(
+                    flow_id=str(context.get("flow_id") or ""),
+                    task_id=str(context.get("task_id") or ""),
+                    action_id=str(context.get("action_id") or ""),
+                    backend_id=self.backend_id,
+                    url=endpoint,
+                    authorized_scope=scope,
+                    expected_peer=(
+                        str(context.get("peer_address") or context.get("expected_peer"))
+                        if context.get("peer_address") or context.get("expected_peer")
+                        else None
+                    ),
+                )
+            )
+            if not decision.allowed:
+                raise SearchProviderError(
+                    "search_egress_denied",
+                    f"provider egress denied: {decision.reason_code}",
+                )
         headers = {"accept": "application/json", "user-agent": "XuanJiPT-Search/1.0"}
         secret_ref = str(config.get("secret_ref") or "").strip()
         if secret_ref:
-            if self.secret_resolver is None:
+            if self.secret_broker is not None:
+                try:
+                    lease = self.secret_broker.resolve_for_job(
+                        secret_ref,
+                        flow_id=str(context.get("flow_id") or ""),
+                        task_id=str(context.get("task_id") or ""),
+                        action_id=str(context.get("action_id") or ""),
+                        backend_id=self.backend_id,
+                        field="authorization",
+                    )
+                    secret = lease.value
+                except (TypeError, ValueError) as exc:
+                    raise SearchProviderError(
+                        "search_secret_denied", "provider credential unavailable"
+                    ) from exc
+            elif self.secret_resolver is not None:
+                try:
+                    secret = str(self.secret_resolver(secret_ref))
+                except Exception as exc:
+                    raise SearchProviderError(
+                        "search_secret_denied", "provider credential unavailable"
+                    ) from exc
+            else:
                 raise SearchProviderError("search_secret_unavailable", "secret resolver is not configured")
-            secret = str(self.secret_resolver(secret_ref))
             if not secret:
                 raise SearchProviderError("search_invalid_credentials", "provider credential is empty")
             headers["authorization"] = f"Bearer {secret}"

@@ -1,0 +1,30 @@
+policy_id: default_unified_egress_policy
+version: "1.0"
+description: Fail-closed network policy shared by Agent and typed service backends.
+
+# This policy is a checked-in contract only. Runtime transport remains disabled
+# until a separately approved preproduction run supplies an explicit fixture or target scope.
+enabled: false
+allowed_schemes: [https]
+allow_proxy: false
+allow_subdomains: false
+require_stable_dns: true
+require_peer_match: true
+deny_private: true
+allow_private_addresses: []
+allowed_urls: []
+authorized_targets: []
+
+backends:
+  agent:
+    enabled: false
+    allowed_urls: []
+  browser_service:
+    enabled: false
+    allowed_urls: []
+  search_service:
+    enabled: false
+    allowed_urls: []
+  docker_engine:
+    enabled: false
+    allowed_urls: []

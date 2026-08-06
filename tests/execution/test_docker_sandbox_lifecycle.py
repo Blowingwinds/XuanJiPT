@@ -72,6 +72,7 @@ class FakeContainer:
         self.stop_count = 0
         self.removed = False
         self.files: dict[str, bytes] = {}
+        self.file_metadata: dict[str, dict[str, int]] = {}
         self.realpath_overrides: dict[str, str] = {}
 
     def reload(self):
@@ -109,6 +110,11 @@ class FakeContainer:
             assert extracted is not None
             target = str(PurePosixPath(path) / member.name)
             self.files[target] = extracted.read()
+            self.file_metadata[target] = {
+                "uid": int(member.uid),
+                "gid": int(member.gid),
+                "mode": int(member.mode),
+            }
         return True
 
     def get_archive(self, path):
@@ -228,8 +234,8 @@ def test_stopped_container_is_restarted_instead_of_replaced() -> None:
 
 
 def test_artifact_upload_and_download_use_digest_checked_tar_exchange() -> None:
-    _, _, service = _service()
-    service.ensure("flow-001")
+    client, _, service = _service()
+    sandbox = service.ensure("flow-001")
     payload = b"artifact contents"
     digest = hashlib.sha256(payload).hexdigest()
 
@@ -249,6 +255,12 @@ def test_artifact_upload_and_download_use_digest_checked_tar_exchange() -> None:
     assert reference.byte_count == len(payload)
     assert downloaded.reference == reference
     assert downloaded.data == payload
+    container = client.containers.get(sandbox.container_id)
+    assert container.file_metadata["/work/uploads/sample.bin"] == {
+        "uid": 65532,
+        "gid": 65532,
+        "mode": 0o600,
+    }
 
 
 @pytest.mark.parametrize(
@@ -311,6 +323,15 @@ def test_orphan_reconciliation_and_cleanup_are_idempotent() -> None:
 def test_unbounded_or_host_level_sandbox_configuration_is_rejected(overrides) -> None:
     with pytest.raises(ValueError):
         DockerSdkEngine(client=FakeClient(), **overrides)
+
+
+@pytest.mark.parametrize(
+    "user",
+    [None, "app", "0:0", "65532:app"],
+)
+def test_artifact_owner_requires_numeric_non_root_user(user) -> None:
+    with pytest.raises(ValueError, match="artifact owner"):
+        _service(engine={"user": user})
 
 
 class Analyzer:

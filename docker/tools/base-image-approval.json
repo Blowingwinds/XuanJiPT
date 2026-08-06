@@ -1,0 +1,15 @@
+{
+  "approval": {
+    "approved_at": "2026-08-04T00:00:00Z",
+    "owner": "repository-maintainer",
+    "scope": "development",
+    "signature": "",
+    "state": "approved"
+  },
+  "image": "kalilinux/kali-rolling@sha256:3093a0bd1f1196f4b10ab8e4a671929a6cd0153768642e6aa20dfced5e4132c5",
+  "inspection_sha256": "sha256:bbcf16c1a8f74fe16c1b18b32b2cf74e5f69e405d8f3b987abb92d6171dd5f15",
+  "platform": "linux/amd64",
+  "schema_version": "base-image-approval.v1",
+  "source_image": "kalilinux/kali-rolling@sha256:3093a0bd1f1196f4b10ab8e4a671929a6cd0153768642e6aa20dfced5e4132c5",
+  "source_tag": "kalilinux/kali-rolling"
+}

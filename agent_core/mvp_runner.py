@@ -113,6 +113,131 @@ def build_local_stage1_ptt_plan(request: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def build_single_host_nmap_stage1_plan(request: dict[str, Any]) -> dict[str, Any]:
+    """Build the minimal real-environment plan for one explicitly scoped host."""
+
+    scope = request.get("scope") or []
+    if isinstance(scope, str):
+        scope = [scope]
+    if len(scope) != 1:
+        raise MissingScopeError("single-host live assessment requires exactly one target")
+    target = str(scope[0])
+    constraints = dict(request.get("constraints") or {})
+    constraints.update(
+        {
+            "non_destructive": True,
+            "allow_high_risk": False,
+            "max_risk_level": "medium",
+        }
+    )
+    return {
+        "type": "ptt_plan",
+        "planning_request": {
+            "goal": str(request.get("goal") or f"Assess {target}"),
+            "intent": str(request.get("intent") or "basic_security_assessment"),
+            "scope": [target],
+            "constraints": constraints,
+            **_legacy_compatibility_fields(request),
+        },
+        "ptt_tree": {
+            "route_id": "route_basic_exposure_assessment",
+            "route_name": "single_host_nmap_live_assessment",
+            "tactics": [
+                {
+                    "tactic_id": "TA0043",
+                    "name": "Reconnaissance",
+                    "techniques": [
+                        {
+                            "technique_id": "T1595",
+                            "name": "Active Scanning",
+                            "actions": [
+                                {
+                                    "action_id": "act-port-scan",
+                                    "operator_id": "op_port_scan",
+                                    "operator_name": "port_scan",
+                                    "status": "ready",
+                                    "target": target,
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+        },
+    }
+
+
+def build_single_host_nmap_replan_stage1_plan(
+    request: dict[str, Any],
+) -> dict[str, Any]:
+    """Build a single-host plan with dormant, fact-driven follow-up Actions."""
+
+    base = build_single_host_nmap_stage1_plan(request)
+    target = base["planning_request"]["scope"][0]
+    base["ptt_tree"] = {
+        "route_id": "route_web_service_risk_assessment",
+        "route_name": "single_host_nmap_replan_live_assessment",
+        "tactics": [
+            {
+                "tactic_id": "TA0043",
+                "name": "Reconnaissance",
+                "techniques": [
+                    {
+                        "technique_id": "T1595",
+                        "name": "Active Scanning",
+                        "actions": [
+                            {
+                                "action_id": "act-port-scan",
+                                "operator_id": "op_port_scan",
+                                "operator_name": "port_scan",
+                                "status": "ready",
+                                "target": target,
+                            }
+                        ],
+                    },
+                    {
+                        "technique_id": "T1592.002",
+                        "name": "Gather Victim Host Information: Software",
+                        "actions": [
+                            {
+                                "action_id": "act-service-fingerprint",
+                                "operator_id": "op_service_fingerprint",
+                                "operator_name": "service_fingerprint",
+                                "status": "pending",
+                                "target": target,
+                                "depends_on": ["act-port-scan"],
+                            },
+                            {
+                                "action_id": "act-web-header-analysis",
+                                "operator_id": "op_web_header_analysis",
+                                "operator_name": "web_header_analysis",
+                                "status": "pending",
+                                "target": target,
+                                "depends_on": ["act-port-scan"],
+                            },
+                        ],
+                    },
+                    {
+                        "technique_id": "T1596.003",
+                        "name": "Search Open Technical Databases: Digital Certificates",
+                        "actions": [
+                            {
+                                "action_id": "act-tls-certificate",
+                                "operator_id": "op_tls_certificate",
+                                "operator_name": "tls_certificate",
+                                "status": "pending",
+                                "target": target,
+                                "depends_on": ["act-port-scan"],
+                            }
+                        ],
+                    },
+                ],
+            }
+        ],
+    }
+    return base
+
+
 def _basic_exposure_recon_tactic(target: str) -> dict[str, Any]:
     return {
         "tactic_id": "TA0043",

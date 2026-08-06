@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -81,6 +82,8 @@ def test_migration_creates_schema_pragmas_indexes_and_foreign_keys(tmp_path) -> 
             "approval_requests",
             "flow_memory_snapshots",
             "flow_events",
+            "tool_calls",
+            "tool_call_transitions",
             "schema_migrations",
         } <= tables
         assert {
@@ -91,11 +94,12 @@ def test_migration_creates_schema_pragmas_indexes_and_foreign_keys(tmp_path) -> 
             "idx_tasks_status",
             "idx_flow_events_flow_sequence",
             "idx_flow_events_task_sequence",
+            "idx_tool_call_transitions_flow_sequence",
         } <= indexes
         assert store.pragma("foreign_keys") == 1
         assert str(store.pragma("journal_mode")).casefold() == "wal"
         assert int(store.pragma("busy_timeout")) >= 5000
-        assert store.schema_version == 1
+        assert store.schema_version == 2
         assert store.foreign_key_violations() == []
     finally:
         store.close()
@@ -189,6 +193,42 @@ def test_duplicate_idempotency_returns_existing_input_without_extra_task(tmp_pat
         with store.unit_of_work() as uow:
             assert len(uow.inputs.list_for_flow("flow-001")) == 1
             assert len(uow.tasks.list_for_flow("flow-001")) == 1
+    finally:
+        store.close()
+
+
+def test_list_for_flow_preserves_fifo_for_equal_timestamps(tmp_path) -> None:
+    store = FlowStore(tmp_path / "flow.sqlite")
+    created_at = "2026-08-03T09:00:00+00:00"
+    first = replace(
+        _input(
+            input_id="input-z-first",
+            idempotency_key="idem-first",
+            status=InputStatus.QUEUED,
+        ),
+        queue_sequence=1,
+        created_at=created_at,
+    )
+    second = replace(
+        _input(
+            input_id="input-a-second",
+            idempotency_key="idem-second",
+            status=InputStatus.QUEUED,
+        ),
+        queue_sequence=2,
+        created_at=created_at,
+    )
+    try:
+        with store.unit_of_work() as uow:
+            uow.flows.add(_flow())
+            uow.inputs.add(first)
+            uow.inputs.add(second)
+
+        with store.unit_of_work() as uow:
+            assert [item.id for item in uow.inputs.list_for_flow("flow-001")] == [
+                first.id,
+                second.id,
+            ]
     finally:
         store.close()
 

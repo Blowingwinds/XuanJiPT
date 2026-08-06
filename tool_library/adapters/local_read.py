@@ -12,6 +12,11 @@ from tool_library.execution_models import (
 )
 
 
+_FILE_DESCRIPTION_LIMIT = 4_096
+_STRING_LINE_LIMIT = 1_024
+_STRING_VALUE_LIMIT = 4_096
+
+
 class FileTypeCommandAdapter:
     tool_id = "file"
 
@@ -49,12 +54,16 @@ class FileTypeCommandAdapter:
                 error_code="file_output_empty",
                 backend_trace=_safe_trace(result.backend_trace),
             )
+        truncated = len(description) > _FILE_DESCRIPTION_LIMIT
+        outputs = {
+            "file_type": description[:_FILE_DESCRIPTION_LIMIT],
+            "artifact_path": str(inputs["artifact_path"]),
+        }
+        if truncated:
+            outputs["file_type_truncated"] = True
         return AtomicActionResult(
             status="success",
-            outputs={
-                "file_type": description,
-                "artifact_path": str(inputs["artifact_path"]),
-            },
+            outputs=outputs,
             backend_trace=_safe_trace(result.backend_trace),
         )
 
@@ -101,12 +110,28 @@ class StringsCommandAdapter:
             for line in result.stdout.decode("utf-8", errors="replace").splitlines()
             if line
         ]
+        bounded_lines = [
+            line[:_STRING_VALUE_LIMIT]
+            for line in lines[:_STRING_LINE_LIMIT]
+        ]
+        truncated = (
+            len(lines) > _STRING_LINE_LIMIT
+            or any(len(line) > _STRING_VALUE_LIMIT for line in lines[:_STRING_LINE_LIMIT])
+        )
+        outputs = {
+            "interesting_strings": bounded_lines,
+            "string_indicators": _string_indicators(lines),
+        }
+        if truncated:
+            outputs.update(
+                {
+                    "string_count": len(lines),
+                    "strings_truncated": True,
+                }
+            )
         return AtomicActionResult(
             status="success",
-            outputs={
-                "interesting_strings": lines,
-                "string_indicators": _string_indicators(lines),
-            },
+            outputs=outputs,
             backend_trace=_safe_trace(result.backend_trace),
         )
 
@@ -145,6 +170,7 @@ def _invocation(
             else None
         ),
         authorized_scope=tuple(context.get("authorized_scope") or ()),
+        egress_targets=tuple(context.get("egress_targets") or ()),
         cwd=str(context.get("cwd") or "/work"),
         timeout_seconds=float(context.get("timeout_seconds", 30)),
         output_limit_bytes=int(context.get("output_limit_bytes", 1_048_576)),

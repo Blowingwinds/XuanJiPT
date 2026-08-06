@@ -88,8 +88,8 @@ def test_catalog_contains_each_pentagi_registry_tool_exactly_once() -> None:
     assert set(registry_ids) == EXPECTED_TOOL_IDS
     assert len(catalog.tool_ids()) == len(set(catalog.tool_ids()))
     assert catalog.coverage_report() == {
-        "total": 42,
-        "resolved": 42,
+        "total": 45,
+        "resolved": 45,
         "unresolved": (),
         "production_enabled": 0,
     }

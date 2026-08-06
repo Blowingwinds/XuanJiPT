@@ -1,0 +1,73 @@
+version: "1.0"
+description: Semantic Operator families and conservative executable dispositions.
+families:
+  - family_id: recon
+    operator_ids: [op_port_scan]
+    tools:
+      - {tool_id: nmap, disposition: controlled}
+      - {tool_id: nping, disposition: interactive_isolated}
+  - family_id: web_assessment
+    operator_ids: [op_web_title, op_web_header_analysis, op_web_tech_stack]
+    tools:
+      - {tool_id: curl, disposition: catalog_only}
+      - {tool_id: httpx, disposition: catalog_only}
+      - {tool_id: nuclei, disposition: catalog_only}
+  - family_id: tls_dns
+    operator_ids: [op_tls_certificate]
+    tools:
+      - {tool_id: openssl, disposition: controlled}
+      - {tool_id: dig, disposition: catalog_only}
+  - family_id: content_discovery
+    operator_ids: [op_web_content_discovery]
+    tools:
+      - {tool_id: ffuf, disposition: catalog_only}
+      - {tool_id: gobuster, disposition: catalog_only}
+      - {tool_id: feroxbuster, disposition: catalog_only}
+      - {tool_id: katana, disposition: catalog_only}
+  - family_id: secret_scanning
+    operator_ids: [op_secret_scan]
+    tools:
+      - {tool_id: gitleaks, disposition: catalog_only}
+      - {tool_id: trufflehog, disposition: catalog_only}
+  - family_id: dependency_analysis
+    operator_ids: [op_dependency_vuln_scan, op_iac_misconfig_check]
+    tools:
+      - {tool_id: trivy, disposition: catalog_only}
+      - {tool_id: grype, disposition: catalog_only}
+      - {tool_id: osv-scanner, disposition: catalog_only}
+      - {tool_id: checkov, disposition: catalog_only}
+  - family_id: binary_mobile_analysis
+    operator_ids: [op_binary_static_triage, op_apk_decompile, op_mobile_static_scan]
+    tools:
+      - {tool_id: file, disposition: controlled}
+      - {tool_id: strings, disposition: controlled}
+      - {tool_id: readelf, disposition: controlled}
+      - {tool_id: objdump, disposition: controlled}
+      - {tool_id: apktool, disposition: catalog_only}
+      - {tool_id: jadx, disposition: catalog_only}
+  - family_id: cloud_review
+    operator_ids: [op_cloud_inventory_review, op_cloud_misconfig_review]
+    tools:
+      - {tool_id: aws-cli, disposition: catalog_only}
+      - {tool_id: az-cli, disposition: catalog_only}
+      - {tool_id: gcloud-cli, disposition: catalog_only}
+      - {tool_id: prowler, disposition: catalog_only}
+  - family_id: vulnerability_validation
+    operator_ids: [op_vulnerability_validation]
+    tools:
+      - {tool_id: nuclei-active, disposition: interactive_isolated}
+  - family_id: credential_testing
+    operator_ids: [op_credential_validation]
+    tools:
+      - {tool_id: hydra, disposition: interactive_isolated}
+      - {tool_id: hashcat, disposition: interactive_isolated}
+  - family_id: exploitation
+    operator_ids: [op_exploit_validation]
+    tools:
+      - {tool_id: metasploit, disposition: interactive_isolated}
+      - {tool_id: sqlmap, disposition: interactive_isolated}
+  - family_id: post_exploitation
+    operator_ids: [op_post_exploitation]
+    tools:
+      - {tool_id: terminal, disposition: prohibited}
+      - {tool_id: bloodhound, disposition: interactive_isolated}

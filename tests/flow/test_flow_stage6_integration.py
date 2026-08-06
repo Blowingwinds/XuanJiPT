@@ -12,10 +12,18 @@ from agent_core.flow_models import (
     ResumeTaskContext,
     utc_now,
 )
-from agent_core.mvp_runner import build_local_stage1_ptt_plan
+from agent_core.mvp_runner import (
+    build_local_stage1_ptt_plan,
+    build_single_host_nmap_replan_stage1_plan,
+    build_single_host_nmap_stage1_plan,
+)
 from agent_core.stage2_contract import accept_stage1_ptt_plan
 from agent_core.stage3_runtime_loop import run_stage3_runtime_loop
-from agent_core.stage6_runtime import Stage6Runtime, is_stage6_paused
+from agent_core.stage6_runtime import (
+    ScopeExpansionError,
+    Stage6Runtime,
+    is_stage6_paused,
+)
 
 
 class CollectingSink:
@@ -144,6 +152,15 @@ def test_invoke_task_carries_context_and_emits_every_node_boundary() -> None:
     assert all(event.correlation_id for event in sink.events)
 
 
+def test_report_receives_structured_request_context() -> None:
+    request = _safe_request(thread_id="thread-report-context")
+
+    result = Stage6Runtime().invoke_task(request)
+
+    assert result["report_data"]["goal"] == request.goal
+    assert result["report_data"]["scope"] == list(request.authorized_scope)
+
+
 def test_approval_interrupt_survives_sqlite_saver_reopen(tmp_path) -> None:
     path = tmp_path / "checkpoint.sqlite"
     request = _approval_request()
@@ -256,6 +273,81 @@ def test_stage6_passes_injected_operator_runtime_to_stage3() -> None:
     runtime.invoke_task(_safe_request(thread_id="thread-operator-runtime"))
 
     assert captured == [sentinel_runtime]
+
+
+def test_single_host_replan_plan_contains_only_bounded_low_risk_candidates() -> None:
+    target = "192.168.240.128"
+    request = _safe_request(
+        flow_id="flow-replan-plan",
+        task_id="task-replan-plan",
+        input_id="input-replan-plan",
+        thread_id="thread-replan-plan",
+        raw_text=f"Assess {target}",
+        goal=f"Assess {target}",
+        intent="basic_security_assessment",
+        authorized_scope=(target,),
+        constraints={"non_destructive": True, "max_risk_level": "medium"},
+    )
+
+    plan = build_single_host_nmap_replan_stage1_plan(
+        request.to_stage6_state()["request"]
+    )
+    actions = [
+        action
+        for tactic in plan["ptt_tree"]["tactics"]
+        for technique in tactic["techniques"]
+        for action in technique["actions"]
+    ]
+
+    assert [action["operator_id"] for action in actions] == [
+        "op_port_scan",
+        "op_service_fingerprint",
+        "op_web_header_analysis",
+        "op_tls_certificate",
+    ]
+    assert {action["target"] for action in actions} == {target}
+    assert actions[0]["status"] == "ready"
+    assert all(
+        action["status"] == "pending"
+        and action["depends_on"] == ["act-port-scan"]
+        for action in actions[1:]
+    )
+    assert accept_stage1_ptt_plan(plan)["validation_valid"] is True
+
+
+def test_stage6_rejects_plan_target_outside_authorized_scope_before_review() -> None:
+    request = _safe_request(
+        flow_id="flow-scope-gate",
+        task_id="task-scope-gate",
+        input_id="input-scope-gate",
+        thread_id="thread-scope-gate",
+        raw_text="Assess 192.168.240.128",
+        goal="Assess 192.168.240.128",
+        intent="basic_security_assessment",
+        authorized_scope=("192.168.240.128",),
+        constraints={"non_destructive": True, "max_risk_level": "medium"},
+    )
+    plan = build_single_host_nmap_stage1_plan(request.to_stage6_state()["request"])
+    plan["ptt_tree"]["tactics"][0]["techniques"][0]["actions"][0]["target"] = (
+        "192.168.240.129"
+    )
+    calls = {"reviewer": 0, "runner": 0}
+
+    def planner(_: dict) -> dict:
+        return deepcopy(plan)
+
+    def reviewer(_: dict) -> dict:
+        calls["reviewer"] += 1
+        return accept_stage1_ptt_plan(plan)
+
+    def runner(state: dict, **kwargs):
+        calls["runner"] += 1
+        return run_stage3_runtime_loop(state, **kwargs)
+
+    runtime = Stage6Runtime(planner=planner, reviewer=reviewer, stage3_runner=runner)
+    with pytest.raises(ScopeExpansionError, match="192.168.240.129"):
+        runtime.invoke_task(request)
+    assert calls == {"reviewer": 0, "runner": 0}
 
 
 def test_node_failure_emits_failed_event_and_reraises() -> None:

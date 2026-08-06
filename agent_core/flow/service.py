@@ -98,9 +98,11 @@ class FlowService:
         *,
         idempotency_key: str,
         default_provider: str | None = None,
+        authorized_scope: Iterable[str] | None = None,
     ) -> FlowSubmission:
         raw_text = _required(raw_text, "raw_text")
         idempotency_key = _required(idempotency_key, "idempotency_key")
+        bound_scope = normalize_targets(tuple(authorized_scope or ()))
         flow_id = _stable_id("flow", idempotency_key)
         input_id = _stable_id("input", f"{flow_id}:{idempotency_key}")
         task_id = new_id("task")
@@ -124,6 +126,7 @@ class FlowService:
                     id=flow_id,
                     title=_initial_title(raw_text),
                     default_provider=default_provider,
+                    authorized_scope=bound_scope,
                 )
                 flow_input = FlowInput(
                     id=input_id,
@@ -143,7 +146,10 @@ class FlowService:
                             flow_id=flow.id,
                             input_id=flow_input.id,
                             event_type="flow.created",
-                            payload={"title": flow.title},
+                            payload={
+                                "title": flow.title,
+                                "authorized_scope": list(bound_scope),
+                            },
                         ),
                         NewFlowEvent(
                             flow_id=flow.id,

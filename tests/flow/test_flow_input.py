@@ -10,7 +10,10 @@ from agent_core.flow_input import (
     normalize_targets,
 )
 from agent_core.flow_models import QuestionKind
-from agent_core.intent_analysis import parse_intent_analysis_result
+from agent_core.intent_analysis import (
+    build_intent_analysis_prompt,
+    parse_intent_analysis_result,
+)
 
 
 class FakeAnalyzer:
@@ -21,6 +24,13 @@ class FakeAnalyzer:
     def analyze(self, raw_text: str):
         self.calls.append(raw_text)
         return self.payload
+
+
+def test_real_intent_prompt_resolves_from_checked_in_prompt_assets() -> None:
+    prompt = build_intent_analysis_prompt("Assess 192.168.240.128")
+
+    assert prompt["system_prompt_path"] == "prompts/agents/intent_agent_prompt.md"
+    assert str(prompt["system_prompt"]).strip()
 
 
 @pytest.mark.parametrize(

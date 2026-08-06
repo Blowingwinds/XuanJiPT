@@ -151,6 +151,27 @@ def test_create_without_scope_persists_question_and_never_handoffs(tmp_path) -> 
         store.close()
 
 
+def test_pre_authorized_scope_blocks_agent_scope_expansion(tmp_path) -> None:
+    analyzer = SequenceAnalyzer([_explicit_payload("192.168.240.129")])
+    store, bus, handoff, service = _build_service(tmp_path, analyzer)
+    try:
+        submission = service.create_flow(
+            "Assess 192.168.240.128",
+            idempotency_key="create-preauthorized-scope",
+            authorized_scope=("192.168.240.128",),
+        )
+
+        assert submission.task_id is None
+        assert submission.question_id is not None
+        assert handoff.started == []
+        with store.unit_of_work() as uow:
+            flow = uow.flows.require(submission.flow_id)
+            assert flow.authorized_scope == ("192.168.240.128",)
+    finally:
+        bus.close()
+        store.close()
+
+
 def test_pending_scope_question_consumes_answer_before_task_creation(tmp_path) -> None:
     analyzer = SequenceAnalyzer([_missing_payload(), _explicit_payload()])
     store, bus, handoff, service = _build_service(tmp_path, analyzer)

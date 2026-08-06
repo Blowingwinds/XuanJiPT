@@ -1,0 +1,55 @@
+policy_id: docker_nmap_live_test_policy
+version: "0.1"
+description: Test-only policy for one controlled Nmap Flow against one owned host.
+
+real_execution:
+  real_adapters_enabled: false
+  enabled_real_tools: []
+
+capability_routing:
+  allow_preproduction: true
+  require_backend_health: true
+  backends:
+    docker_flow:
+      enabled: true
+      capabilities:
+        - nmap
+    service:
+      enabled: false
+      capabilities: []
+    persisted_job:
+      enabled: false
+      capabilities: []
+    native_flow:
+      enabled: false
+      capabilities: []
+
+egress:
+  enabled: true
+  required_for_network_tools: true
+  allowed_schemes: [tcp]
+  allow_proxy: false
+  allow_subdomains: false
+  require_stable_dns: true
+  require_peer_match: true
+  deny_private: true
+  allow_private_addresses: [192.168.240.128]
+  allowed_urls: [tcp://192.168.240.128/]
+
+container:
+  enabled: true
+  image: xuanjipt-tools@sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8
+  image_manifest: docker/tools/image-policy.json
+  pull_policy: never
+  required_image_label: io.xuanjipt.tool-image=true
+  require_non_root: true
+  enabled_tools:
+    - nmap
+  sandbox_profile: network_read
+  network_mode: bridge
+  memory_limit: 512m
+  nano_cpus: 1000000000
+  pids_limit: 128
+  user: "65532:65532"
+  timeout_seconds: 150
+  output_limit_bytes: 1048576

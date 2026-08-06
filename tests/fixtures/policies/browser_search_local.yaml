@@ -1,0 +1,39 @@
+policy_id: browser_search_local_fixture_policy
+version: "1.0"
+fixture_only: true
+external_access: false
+
+egress:
+  allowed_schemes: [https]
+  allow_proxy: false
+  allow_subdomains: false
+  require_stable_dns: true
+  require_peer_match: true
+  deny_private: true
+  allow_private_addresses: []
+  allowed_urls:
+    - https://agent.test/v1
+    - https://browser.test/
+    - https://search.test/
+
+browser:
+  enabled: true
+  transport: mock
+  allowed_schemes: [https]
+  allowed_mime_types: [text/html, text/plain]
+
+search:
+  enabled: true
+  transport: mock
+  fallback_chains: {}
+  providers:
+    fixture:
+      endpoint: https://search.test/provider
+      secret_ref: secret://search/fixture/api_key
+
+agent:
+  enabled: true
+  transport: callback
+  endpoint: https://agent.test/v1
+  model: fixture-model
+  secret_ref: secret://agent/fixture/api_key

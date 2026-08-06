@@ -24,6 +24,15 @@ class FlowSandbox:
 
 @runtime_checkable
 class DockerEngine(Protocol):
+    def verify_image(
+        self,
+        image: str,
+        *,
+        required_label: str,
+        require_non_root: bool,
+    ) -> Any:
+        ...
+
     def ensure_flow_sandbox(
         self,
         flow_id: str,
@@ -77,6 +86,29 @@ class DockerSdkEngine:
         self.user = str(user) if user else None
         self._sandboxes: dict[str, FlowSandbox] = {}
         self._lock = RLock()
+
+    def verify_image(
+        self,
+        image: str,
+        *,
+        required_label: str,
+        require_non_root: bool,
+    ) -> Any:
+        from tool_library.tool_image import verify_inspected_image
+
+        try:
+            local_image = self._client().images.get(str(image))
+        except Exception as exc:
+            raise RuntimeError(
+                "approved Docker image is not available locally; "
+                "runtime pull_policy is never"
+            ) from exc
+        return verify_inspected_image(
+            str(image),
+            local_image.attrs,
+            required_label=required_label,
+            require_non_root=require_non_root,
+        )
 
     def ensure_flow_sandbox(
         self,

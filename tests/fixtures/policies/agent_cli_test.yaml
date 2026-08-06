@@ -1,0 +1,26 @@
+policy_id: agent_cli_test_policy
+version: "0.1"
+description: Explicit Agent endpoint policy for fixture-backed CLI tests.
+
+agent:
+  secret_env: XUANJIPT_AGENT_SECRET
+  secret_ttl_seconds: 120
+  expected_peer: 93.184.216.34
+  settings:
+    agent:
+      provider: openai_compatible
+      base_url_env: XUANJIPT_UNUSED_AGENT_BASE_URL
+      model_env: XUANJIPT_UNUSED_AGENT_MODEL
+      default_base_url: https://agent.test/v1
+      default_model: fixture-model
+      temperature: 0
+      max_output_tokens: 1200
+  egress:
+    allowed_schemes: [https]
+    allowed_urls: [https://agent.test/v1]
+    allow_proxy: false
+    allow_subdomains: false
+    require_stable_dns: true
+    require_peer_match: true
+    deny_private: true
+    allow_private_addresses: []

@@ -49,11 +49,17 @@ class DockerArtifactExchange:
         transport: DockerArtifactTransport,
         *,
         max_artifact_bytes: int,
+        file_uid: int = 0,
+        file_gid: int = 0,
     ) -> None:
         self.transport = transport
         self.max_artifact_bytes = int(max_artifact_bytes)
         if self.max_artifact_bytes <= 0:
             raise ValueError("max_artifact_bytes must be positive")
+        self.file_uid = int(file_uid)
+        self.file_gid = int(file_gid)
+        if self.file_uid < 0 or self.file_gid < 0:
+            raise ValueError("artifact file ownership must be non-negative")
 
     def put(
         self,
@@ -74,7 +80,12 @@ class DockerArtifactExchange:
         target = PurePosixPath(resolved)
         parent = str(target.parent)
         self.transport.ensure_container_directory(container_id, parent)
-        archive = _single_file_archive(target.name, payload)
+        archive = _single_file_archive(
+            target.name,
+            payload,
+            uid=self.file_uid,
+            gid=self.file_gid,
+        )
         if self.transport.put_archive(container_id, parent, archive) is not True:
             raise RuntimeError("Docker artifact upload was not accepted")
         return ArtifactRef(
@@ -177,12 +188,20 @@ def _stream_chunks(stream):
         yield from stream
 
 
-def _single_file_archive(name: str, payload: bytes) -> bytes:
+def _single_file_archive(
+    name: str,
+    payload: bytes,
+    *,
+    uid: int,
+    gid: int,
+) -> bytes:
     output = BytesIO()
     with tarfile.open(fileobj=output, mode="w") as archive:
         info = tarfile.TarInfo(name=name)
         info.size = len(payload)
         info.mode = 0o600
+        info.uid = int(uid)
+        info.gid = int(gid)
         info.mtime = 0
         archive.addfile(info, BytesIO(payload))
     return output.getvalue()

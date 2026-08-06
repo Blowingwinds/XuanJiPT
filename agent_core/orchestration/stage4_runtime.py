@@ -13,6 +13,9 @@ from agent_core.execution.operator_runtime import OperatorRuntime
 from tool_library.adapters import (
     FileTypeCommandAdapter,
     NmapCommandAdapter,
+    ObjdumpCommandAdapter as DockerObjdumpCommandAdapter,
+    OpenSslTlsProbeAdapter,
+    ReadelfCommandAdapter as DockerReadelfCommandAdapter,
     StringsCommandAdapter,
 )
 from tool_library.atomic_adapter import AtomicAdapterRegistry
@@ -20,6 +23,11 @@ from tool_library.backend_router import BackendRouter
 from tool_library.backends import DockerEngine, DockerExecutionBackend, DockerSdkEngine
 from tool_library.execution_models import BackendKind
 from tool_library.pentagi_catalog import PentagiToolCatalog
+from tool_library.network_policy import NetworkPolicy
+from tool_library.tool_image import (
+    RuntimeImagePolicy,
+    load_runtime_tool_image_manifest,
+)
 
 
 try:
@@ -59,6 +67,9 @@ DOCKER_ADAPTER_TYPES = {
     "file": FileTypeCommandAdapter,
     "strings": StringsCommandAdapter,
     "nmap": NmapCommandAdapter,
+    "openssl": OpenSslTlsProbeAdapter,
+    "readelf": DockerReadelfCommandAdapter,
+    "objdump": DockerObjdumpCommandAdapter,
 }
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -69,6 +80,8 @@ def build_policy_controlled_operator_runtime(
     execution_policy: dict[str, Any] | None = None,
     library: OperatorLibrary | None = None,
     evidence_store: Any | None = None,
+    flow_store: Any | None = None,
+    event_sink: Any | None = None,
 ) -> OperatorRuntime:
     policy = execution_policy or load_yaml(
         "knowledge_base/policies/execution_policy.yaml"
@@ -83,6 +96,8 @@ def build_policy_controlled_operator_runtime(
             execution_policy=policy,
             library=operator_library,
             evidence_store=evidence_store,
+            flow_store=flow_store,
+            event_sink=event_sink,
         )
     real_execution = policy.get("real_execution") or {}
     if not bool(real_execution.get("real_adapters_enabled", False)):
@@ -125,6 +140,8 @@ def build_policy_controlled_operator_runtime(
         adapter_registry=AtomicAdapterRegistry(adapters),
         backend=backend,
         evidence_store=evidence_store,
+        flow_store=flow_store,
+        event_sink=event_sink,
         default_context={
             "backend_id": backend.backend_id,
             "timeout_seconds": float(local_policy.get("timeout_seconds", 30)),
@@ -142,6 +159,9 @@ def build_docker_operator_runtime(
     execution_policy: dict[str, Any] | None = None,
     library: OperatorLibrary | None = None,
     evidence_store: Any | None = None,
+    network_policy: NetworkPolicy | None = None,
+    flow_store: Any | None = None,
+    event_sink: Any | None = None,
 ) -> OperatorRuntime:
     """Build the explicit Flow-scoped Docker Operator runtime."""
 
@@ -151,6 +171,7 @@ def build_docker_operator_runtime(
     container_policy = policy.get("container") or {}
     if not bool(container_policy.get("enabled", False)):
         raise ValueError("Docker execution is not enabled by policy")
+    image_policy = RuntimeImagePolicy.from_mapping(container_policy)
     operator_library = library or OperatorLibrary.from_files(
         "knowledge_base/operators/atomic_actions.yaml",
         "knowledge_base/operators/operator_workflows.yaml",
@@ -166,6 +187,14 @@ def build_docker_operator_runtime(
             "No Docker adapter registered for enabled tools: "
             + ", ".join(unsupported)
         )
+    routing_policy = policy.get("capability_routing") or {}
+    load_runtime_tool_image_manifest(
+        container_policy,
+        allow_preproduction=bool(
+            routing_policy.get("allow_preproduction", False)
+        ),
+        project_root=Path(__file__).resolve().parents[2],
+    )
 
     docker_engine = engine or DockerSdkEngine(
         network_mode=str(container_policy.get("network_mode") or "bridge"),
@@ -178,10 +207,24 @@ def build_docker_operator_runtime(
             else None
         ),
     )
+    docker_engine.verify_image(
+        image_policy.image,
+        required_label=image_policy.required_label,
+        require_non_root=image_policy.require_non_root,
+    )
+    egress_config = dict(policy.get("egress") or {})
+    configured_network_policy = network_policy
+    if configured_network_policy is None and bool(egress_config.get("enabled", False)):
+        configured_network_policy = NetworkPolicy(egress_config)
     backend = DockerExecutionBackend(
         engine=docker_engine,
-        image=str(container_policy.get("image") or ""),
+        image=image_policy.image,
         allowed_executables=enabled_tools,
+        network_policy=configured_network_policy,
+        require_network_policy=(
+            configured_network_policy is not None
+            or bool(egress_config.get("required_for_network_tools", False))
+        ),
     )
     router = BackendRouter(
         catalog=PentagiToolCatalog.load(
@@ -196,6 +239,8 @@ def build_docker_operator_runtime(
         ),
         backend_router=router,
         evidence_store=evidence_store,
+        flow_store=flow_store,
+        event_sink=event_sink,
         default_context={
             "cwd": "/work",
             "timeout_seconds": float(

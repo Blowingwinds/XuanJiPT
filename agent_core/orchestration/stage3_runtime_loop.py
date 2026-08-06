@@ -17,6 +17,7 @@ from agent_core.agents import (
     LeasedExecutionAgent,
     ReplanAgent,
 )
+from agent_core.agents.replan_agent import supported_tool_ids_from_runtime
 from agent_core.environment_graph import (
     EnvironmentGraphStore,
     InMemoryEnvironmentGraphStore,
@@ -76,6 +77,7 @@ def run_stage3_runtime_loop(
         manager,
         operator_runtime=operator_runtime,
     )
+    supported_tool_ids = supported_tool_ids_from_runtime(operator_runtime)
     gate = MinimalExecutionGate()
     ticks: list[dict[str, Any]] = []
     stop_reason = "max_ticks_reached"
@@ -101,7 +103,12 @@ def run_stage3_runtime_loop(
             state = execution_agent.run(state)
         state = run_agent_schedule(
             state,
-            [AgentScheduleStep(name="ReplanAgent", agent=ReplanAgent())],
+            [
+                AgentScheduleStep(
+                    name="ReplanAgent",
+                    agent=ReplanAgent(supported_tool_ids=supported_tool_ids),
+                )
+            ],
         )
 
         ticks.append(

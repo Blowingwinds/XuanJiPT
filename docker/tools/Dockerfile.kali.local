@@ -1,0 +1,43 @@
+# syntax=docker/dockerfile:1.7
+ARG BASE_IMAGE
+ARG SOURCE_DATE_EPOCH
+FROM ${BASE_IMAGE}
+
+ARG BASE_IMAGE
+ARG SOURCE_DATE_EPOCH
+ARG KALI_PACKAGE_BUNDLE_SHA256
+ARG TOOL_LOCK_SHA256
+ARG BINUTILS_VERSION
+ARG CA_CERTIFICATES_VERSION
+ARG FILE_VERSION
+ARG NMAP_VERSION
+ARG OPENSSL_VERSION
+
+LABEL io.xuanjipt.tool-image="true" \
+      io.xuanjipt.distribution="kali" \
+      io.xuanjipt.platform="linux/amd64" \
+      io.xuanjipt.base-image="${BASE_IMAGE}" \
+      io.xuanjipt.kali-package-bundle-sha256="${KALI_PACKAGE_BUNDLE_SHA256}" \
+      io.xuanjipt.tool-lock-sha256="${TOOL_LOCK_SHA256}"
+
+ENV SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} \
+    DEBIAN_FRONTEND=noninteractive
+
+RUN --mount=type=bind,source=kali-package-bundle,target=/tmp/kali-package-bundle,readonly \
+    --mount=type=bind,source=entrypoint.sh,target=/tmp/xuanjipt-tool-entrypoint,readonly \
+    dpkg --unpack /tmp/kali-package-bundle/packages/*.deb \
+    && dpkg --configure -a \
+    && apt-get -f install --no-download --no-install-recommends -y \
+    && install -m 0755 /tmp/xuanjipt-tool-entrypoint /usr/local/bin/xuanjipt-tool-entrypoint \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* \
+    && rm -f /var/cache/ldconfig/aux-cache /var/log/alternatives.log /var/log/dpkg.log \
+    && mkdir -p /work \
+    && chown 65532:65532 /work \
+    && find /etc /usr /var /work -xdev \
+         \( -path /etc/resolv.conf -o -path /etc/hosts -o -path /etc/hostname \) -prune \
+         -o -exec touch -h -d "@${SOURCE_DATE_EPOCH}" {} +
+
+WORKDIR /work
+USER 65532:65532
+ENTRYPOINT ["/usr/local/bin/xuanjipt-tool-entrypoint"]
+CMD ["tail", "-f", "/dev/null"]

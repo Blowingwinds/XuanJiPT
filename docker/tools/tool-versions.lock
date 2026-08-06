@@ -1,0 +1,12 @@
+{
+  "status": "superseded_by_kali_v2",
+  "schema_version": "tool-versions.v1",
+  "debian_snapshot": "20260713T000000Z",
+  "base_image": "debian:bookworm-slim@sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818",
+  "packages": {
+    "binutils": "2.40-2",
+    "ca-certificates": "20230311+deb12u1",
+    "file": "1:5.44-3",
+    "nmap": "7.93+dfsg1-1"
+  }
+}

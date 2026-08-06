@@ -1,0 +1,249 @@
+schema_version: preproduction-acceptance.v1
+full_flow_execution_ready: true
+readiness_blockers: []
+authorized_profile:
+  environment: preproduction
+  test_only: true
+  exact_network_target: 192.168.240.128
+  cidr_allowed: false
+  external_provider_access: false
+  production_enabled: false
+image_digest: sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8
+verification_summary:
+  measured_at: 2026-08-06
+  full_non_live_regression:
+    command: python -m pytest -q
+    passed: 481
+    skipped: 7
+  compileall_passed: true
+  image_verified: true
+  production_approved: false
+  default_policy_disabled: true
+  managed_docker_residue:
+    containers: 0
+    volumes: 0
+  live_preproduction:
+    exact_target: 192.168.240.128
+    agent_to_docker_flow:
+      command: python -m pytest tests/live/test_agent_planning_flow.py -m docker_live -q -s
+      passed: 1
+      external_provider_calls: 0
+    low_risk_docker_tools:
+      command: python -m pytest tests/live/test_docker_low_risk_tools.py -m docker_live -q -s
+      passed: 4
+      openssl_target: 192.168.240.128:443
+      openssl_result: process_exit_nonzero_bounded
+    natural_language_cli_flow:
+      command: python -m pytest tests/live/test_agent_natural_language_cli_flow.py -m "agent_live and docker_live" -q -s
+      passed: 1
+      exact_target: 192.168.240.128
+      agent_endpoint: explicit HTTPS endpoint with expected peer match
+      browser_search_provider_calls: 0
+      managed_docker_residue: {containers: 0, volumes: 0}
+  failure_injection:
+    command: python -m pytest -m failure_injection -q -s
+    passed: 10
+    local_fake_only: true
+    real_network_calls: 0
+    daemon_or_vm_stop_calls: 0
+    fault_plans:
+      - container_death
+      - daemon_unavailable
+      - worker_crash
+      - sqlite_busy
+      - lease_expired
+      - stale_fence
+      - cancelled
+      - timeout
+      - output_overflow
+      - network_denied
+release_decision:
+  environment: preproduction
+  preproduction_test_only_accepted: true
+  production_enabled: false
+  production_decision: blocked
+  production_blockers:
+    - final_registry_release_not_approved
+    - vulnerability_gate_not_approved
+    - signature_verification_missing
+    - named_release_owner_missing
+    - named_rollback_owner_missing
+    - rollback_bundle_missing
+required_rows:
+  - file
+  - strings
+  - nmap
+  - readelf
+  - objdump
+  - openssl
+  - browser
+  - search
+  - agent_intent
+  - persisted_job
+  - high_risk_denial
+rows:
+  - tool_id: file
+    catalog_disposition: controlled
+    adapter: FileTypeCommandAdapter
+    backend: docker_flow
+    fake_evidence: [{test: tests/execution/test_controlled_tool_adapters.py, result: passed}]
+    integration_evidence: [{test: tests/execution/test_stage4_docker_runtime.py, result: passed}]
+    live_evidence: [{test: tests/live/test_docker_low_risk_tools.py, result: 4 passed; bounded artifact and ELF fixture checks under exact target acknowledgement}]
+    scope: /work artifact only; no network
+    approval: not required
+    cancellation: Flow terminal cleanup
+    image_digest: sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8
+    policy_owner: execution_policy.container
+    rollback_owner: FlowSandboxService.remove
+    production_enabled: false
+    residual_risk: untrusted file parser runs only in the constrained container
+  - tool_id: strings
+    catalog_disposition: controlled
+    adapter: StringsCommandAdapter
+    backend: docker_flow
+    fake_evidence: [{test: tests/execution/test_controlled_tool_adapters.py, result: passed}]
+    integration_evidence: [{test: tests/execution/test_stage4_docker_runtime.py, result: passed}]
+    live_evidence: [{test: tests/live/test_docker_low_risk_tools.py, result: 4 passed; bounded artifact and ELF fixture checks under exact target acknowledgement}]
+    scope: /work artifact only; no network
+    approval: not required
+    cancellation: Flow terminal cleanup
+    image_digest: sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8
+    policy_owner: execution_policy.container
+    rollback_owner: FlowSandboxService.remove
+    production_enabled: false
+    residual_risk: output is bounded and raw bytes remain Evidence only
+  - tool_id: nmap
+    catalog_disposition: controlled
+    adapter: NmapCommandAdapter
+    backend: docker_flow
+    fake_evidence: [{test: tests/execution/test_controlled_tool_adapters.py, result: passed}]
+    integration_evidence: [{test: tests/execution/test_docker_execution_backend.py, result: unified egress denial passed before sandbox creation}]
+    live_evidence: [{test: tests/live/test_agent_planning_flow.py, result: 1 passed; complete Agent-to-Docker Flow against 192.168.240.128 only}]
+    scope: exact 192.168.240.128 only; no CIDR or discovery
+    approval: pre-authorized low-risk test-only action
+    cancellation: lease release and Flow sandbox cleanup
+    image_digest: sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8
+    policy_owner: execution_policy.egress and container
+    rollback_owner: FlowWorker terminal cleanup
+    production_enabled: false
+    residual_risk: service probing touches the owned target and must stop on any scope anomaly
+  - tool_id: readelf
+    catalog_disposition: controlled
+    adapter: ReadelfCommandAdapter
+    backend: docker_flow
+    fake_evidence: [{test: tests/execution/test_operator_families.py, result: passed}]
+    integration_evidence: [{test: tests/execution/test_stage4_docker_runtime.py, result: passed}]
+    live_evidence: [{test: tests/live/test_docker_low_risk_tools.py, result: 4 passed; digest-checked ELF fixture and bounded parser evidence}]
+    scope: /work artifact only; no network
+    approval: not required
+    cancellation: Flow terminal cleanup
+    image_digest: sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8
+    policy_owner: execution_policy.container
+    rollback_owner: FlowSandboxService.remove
+    production_enabled: false
+    residual_risk: malformed ELF parsing remains container-isolated
+  - tool_id: objdump
+    catalog_disposition: controlled
+    adapter: ObjdumpCommandAdapter
+    backend: docker_flow
+    fake_evidence: [{test: tests/execution/test_operator_families.py, result: passed}]
+    integration_evidence: [{test: tests/execution/test_stage4_docker_runtime.py, result: passed}]
+    live_evidence: [{test: tests/live/test_docker_low_risk_tools.py, result: 4 passed; digest-checked ELF fixture and bounded parser evidence}]
+    scope: /work artifact only; no network
+    approval: not required
+    cancellation: Flow terminal cleanup
+    image_digest: sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8
+    policy_owner: execution_policy.container
+    rollback_owner: FlowSandboxService.remove
+    production_enabled: false
+    residual_risk: symbol output is bounded and raw output remains Evidence only
+  - tool_id: openssl
+    catalog_disposition: controlled
+    adapter: OpenSslTlsProbeAdapter
+    backend: docker_flow
+    fake_evidence: [{test: tests/execution/test_operator_families.py, result: passed}]
+    integration_evidence: [{test: tests/execution/test_docker_execution_backend.py, result: unified egress denial passed before sandbox creation}]
+    live_evidence: [{test: tests/live/test_docker_low_risk_tools.py, result: 4 passed; one bounded TLS attempt to 192.168.240.128:443 returned process_exit_nonzero}]
+    scope: exact host and explicitly configured TLS port only
+    approval: pre-authorized low-risk test-only action
+    cancellation: timeout and Flow sandbox cleanup
+    image_digest: sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8
+    policy_owner: execution_policy.egress and container
+    rollback_owner: FlowWorker terminal cleanup
+    production_enabled: false
+    residual_risk: handshake metadata is remote interaction and cannot select another port
+  - tool_id: browser
+    catalog_disposition: service_only
+    adapter: BrowserFetchAdapter
+    backend: browser_service
+    fake_evidence: [{test: tests/execution/test_browser_service_backend.py, result: passed with MockTransport only}]
+    integration_evidence: [{test: tests/governance/test_secret_and_egress_policy.py, result: unified egress and redirect checks passed}]
+    live_evidence: []
+    scope: local fixture URLs only; real external access prohibited
+    approval: not applicable
+    cancellation: bounded timeout and client close
+    image_digest: not_applicable
+    policy_owner: browser_policy and egress_policy
+    rollback_owner: BrowserServiceBackend.close
+    production_enabled: false
+    residual_risk: peer identity must be supplied by the real transport before any future external use
+  - tool_id: search
+    catalog_disposition: service_only
+    adapter: SearchProviderAdapter
+    backend: search_service
+    fake_evidence: [{test: tests/execution/test_search_provider_adapters.py, result: passed with MockTransport only}]
+    integration_evidence: [{test: tests/governance/test_secret_and_egress_policy.py, result: SecretBroker and egress contracts passed}]
+    live_evidence: []
+    scope: local fixture endpoint only; no provider fallback
+    approval: not applicable
+    cancellation: bounded timeout and client close
+    image_digest: not_applicable
+    policy_owner: search_policy and egress_policy
+    rollback_owner: SearchServiceBackend.close
+    production_enabled: false
+    residual_risk: provider schemas can drift; malformed data remains fail-closed
+  - tool_id: agent_intent
+    catalog_disposition: service_only
+    adapter: AgentIntentAnalyzer
+    backend: agent
+    fake_evidence: [{test: tests/flow/test_flow_cli.py, result: identity-bound deterministic callback passed}]
+    integration_evidence: [{test: tests/governance/test_secret_and_egress_policy.py, result: opaque Agent secret and pre-transport egress checks passed}]
+    live_evidence: []
+    scope: local provider fixture only; generated target must remain within persisted Flow scope
+    approval: scope expansion always requires typed user confirmation
+    cancellation: Flow stop and bounded backend timeout
+    image_digest: not_applicable
+    policy_owner: settings.agent and egress_policy
+    rollback_owner: FlowService.stop
+    production_enabled: false
+    residual_risk: model output remains untrusted and is revalidated before planning or execution
+  - tool_id: persisted_job
+    catalog_disposition: runtime_control
+    adapter: PersistedJobBackend
+    backend: persisted_job
+    fake_evidence: [{test: tests/execution/test_execution_jobs.py, result: passed}, {test: tests/live/test_failure_injection.py, result: 10 passed; local fake only with idempotent recovery}]
+    integration_evidence: [{test: tests/execution/test_tool_execution_events.py, result: ordered redacted replay and rollback passed}]
+    live_evidence: []
+    scope: exact Flow Task Action lease truth and fencing identity
+    approval: inherited from the leased Action
+    cancellation: cooperative cancellation timeout and stale recovery
+    image_digest: not_applicable
+    policy_owner: execution job state machine
+    rollback_owner: ExecutionJobWorker.reconcile
+    production_enabled: false
+    residual_risk: job and Flow databases are separate durability domains
+  - tool_id: high_risk_denial
+    catalog_disposition: prohibited
+    adapter: none
+    backend: none
+    fake_evidence: [{test: tests/execution/test_high_risk_execution.py, result: denial passed before runner selection}]
+    integration_evidence: [{test: tests/execution/test_file_and_command_recipe_adapters.py, result: raw terminal denial passed}]
+    live_evidence: []
+    scope: no credential exploit shell listener write or arbitrary command capability
+    approval: approval cannot override the disabled capability set
+    cancellation: no resource may be created
+    image_digest: not_applicable
+    policy_owner: high_risk_execution policy
+    rollback_owner: no-op because creation is denied
+    production_enabled: false
+    residual_risk: future enablement requires a separate design and authorization

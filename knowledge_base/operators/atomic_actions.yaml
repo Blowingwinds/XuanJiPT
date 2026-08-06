@@ -21,14 +21,40 @@ atomic_actions:
     outputs:
       - open_ports
       - service_fingerprints
+      - open_service_count
+      - services_truncated
     evidence_kinds:
       - open_port
       - service_fingerprint
     output_formats:
       - text
       - xml
-    parser_status: text
+    parser_status: xml
     source_catalog: T3MP3ST
+
+  - atomic_action_id: aa_openssl_tls_probe
+    tool_id: openssl
+    tool_name: OpenSSL
+    category: tls
+    execution_mode: receipt_required
+    risk: active
+    networked: true
+    inputs:
+      - host
+      - port
+    outputs:
+      - tls_endpoint
+      - protocol
+      - cipher
+      - peer_subject
+      - verification
+    evidence_kinds:
+      - tls_handshake
+      - peer_certificate
+    output_formats:
+      - text
+    parser_status: bounded_text
+    source_catalog: Kali
 
   - atomic_action_id: aa_naabu_port_scan
     tool_id: naabu
@@ -469,6 +495,7 @@ atomic_actions:
     outputs:
       - file_type
       - mime_type
+      - file_type_truncated
     evidence_kinds:
       - artifact_fingerprint
     output_formats:
@@ -489,6 +516,8 @@ atomic_actions:
     outputs:
       - interesting_strings
       - string_indicators
+      - string_count
+      - strings_truncated
     evidence_kinds:
       - string_reference
     output_formats:

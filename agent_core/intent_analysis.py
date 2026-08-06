@@ -8,7 +8,7 @@ from typing import Any
 from knowledge_base.loaders import load_text
 
 
-SYSTEM_PROMPT_PATH = "prompts/第一层系统提示词.md"
+SYSTEM_PROMPT_PATH = "prompts/agents/intent_agent_prompt.md"
 
 ALLOWED_INTENT_CLASSES = {"general_chat", "penetration_test"}
 ALLOWED_ASSESSMENT_INTENTS = {

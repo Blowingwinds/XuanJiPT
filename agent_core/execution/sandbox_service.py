@@ -37,9 +37,20 @@ class FlowSandboxService:
             raise ValueError("Docker image is required")
         if not self.profile:
             raise ValueError("sandbox profile is required")
+        user_parts = str(engine.user or "").split(":", 1)
+        if not user_parts[0].isdigit() or (
+            len(user_parts) == 2 and not user_parts[1].isdigit()
+        ):
+            raise ValueError("sandbox artifact owner must use a numeric user")
+        file_uid = int(user_parts[0])
+        file_gid = int(user_parts[1]) if len(user_parts) == 2 else file_uid
+        if file_uid == 0 or file_gid == 0:
+            raise ValueError("sandbox artifact owner must be non-root")
         self.artifacts = DockerArtifactExchange(
             engine,
             max_artifact_bytes=max_artifact_bytes,
+            file_uid=file_uid,
+            file_gid=file_gid,
         )
         self._lock = RLock()
 

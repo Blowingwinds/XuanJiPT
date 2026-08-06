@@ -8,22 +8,22 @@ search:
   providers:
     google:
       endpoint: https://customsearch.googleapis.com/customsearch/v1
-      secret_ref: search/google/api_key
+      secret_ref: secret://search/google/api_key
     duckduckgo:
       endpoint: https://api.duckduckgo.com/
-      secret_ref: search/duckduckgo/api_key
+      secret_ref: secret://search/duckduckgo/api_key
     tavily:
       endpoint: https://api.tavily.com/search
-      secret_ref: search/tavily/api_key
+      secret_ref: secret://search/tavily/api_key
     traversaal:
       endpoint: https://api.traversaal.ai/search
-      secret_ref: search/traversaal/api_key
+      secret_ref: secret://search/traversaal/api_key
     perplexity:
       endpoint: https://api.perplexity.ai/chat/completions
-      secret_ref: search/perplexity/api_key
+      secret_ref: secret://search/perplexity/api_key
     searxng:
       endpoint: https://searxng.invalid/search
-      secret_ref: search/searxng/api_key
+      secret_ref: secret://search/searxng/api_key
     sploitus:
       endpoint: https://sploitus.com/search
-      secret_ref: search/sploitus/api_key
+      secret_ref: secret://search/sploitus/api_key

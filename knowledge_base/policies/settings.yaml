@@ -10,6 +10,7 @@ paths:
   approval_policy: knowledge_base/policies/approval_policy.yaml
   lease_policy: knowledge_base/policies/lease_policy.yaml
   validation_policy: knowledge_base/policies/validation_policy.yaml
+  egress_policy: knowledge_base/policies/egress_policy.yaml
   llm_policy: knowledge_base/policies/llm_policy.yaml
   blackboard_policy: knowledge_base/policies/blackboard_policy.yaml
   report_policy: knowledge_base/policies/report_policy.yaml
@@ -39,7 +40,7 @@ features:
 
 agent:
   provider: openai_compatible
-  api_key_env: LLM_API_KEY
+  api_key_ref: secret://agent/openai/api_key
   base_url_env: LLM_BASE_URL
   model_env: LLM_MODEL
   default_base_url: https://api.openai.com/v1

@@ -1,6 +1,1239 @@
 # XuanJiPT Development Progress
 
-Last updated: 2026-07-31
+Last updated: 2026-08-06
+
+## 2026-08-06 Status Reconciliation And Fresh Baseline
+
+The current working tree was rechecked before entering the next live gate:
+
+- `python -m pytest -q` -> `480 passed, 7 skipped in 26.33s`;
+- `python -m compileall -q agent_core tool_library tests scripts` -> passed;
+- `git diff --check` -> passed, with only existing LF/CRLF conversion warnings;
+- `python scripts/verify_preproduction_readiness.py --require-ready` ->
+  `valid=true`, `full_flow_execution_ready=true`;
+- the branch remains `codex/flow-p0-realtime-overhaul`, ahead of its remote by
+  one commit, with the runtime, policy, test, image, and documentation work
+  still uncommitted in the working tree.
+
+Wave 2 deterministic replan, repository-scoped local image cleanup, and the
+real natural-language CLI Flow are now accepted in the dated checkpoints below.
+The remaining boundaries are external Browser/Search/Provider sandbox evidence,
+optional low-risk Operator family expansion, and production release governance.
+
+## 2026-08-06 Real Natural-Language CLI Live Acceptance
+
+The durable natural-language CLI entry completed its acknowledged live Flow
+against exactly `192.168.240.128`:
+
+- `python -m pytest tests/live/test_agent_natural_language_cli_flow.py -m
+  "agent_live and docker_live" -q -s` -> `1 passed, 1 deselected in 44.56s`;
+- the run used the configured HTTPS Agent endpoint with an explicit expected
+  peer, a one-shot SecretBroker grant, the test-only Docker Nmap policy, and
+  planner `single_host_nmap_replan`;
+- Flow/Task reached `finished`; ordered input/task/status events, report scope,
+  Evidence ownership, structured Blackboard facts, empty leases, and cleanup
+  assertions all passed;
+- raw Nmap XML was read only through authorized Evidence and was absent from
+  Blackboard/report state; no secret value or secret environment name entered
+  the persisted snapshot;
+- managed Docker container and volume checks returned zero after completion.
+
+The first live attempt was denied before Agent transport because the endpoint's
+explicit DNS peer was RFC1918 while the generated test policy had an empty
+private allowlist. A RED/GREEN regression now allows only that explicitly
+provided RFC1918 peer, while loopback, link-local, multicast, reserved, and
+unspecified addresses remain denied. No second target or high-risk capability
+was enabled.
+
+Post-acceptance verification:
+
+- `python -m pytest -q` -> `481 passed, 7 skipped in 27.22s`;
+- compileall passed; image verification returned `verified=true` for digest
+  `sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8`;
+- readiness returned `valid=true`, `full_flow_execution_ready=true`;
+- production remains disabled and the checked-in policies remain fail-closed.
+
+## 2026-08-05 Inline Execution Baseline
+
+The current working tree baseline was re-run before continuing the roadmap:
+
+- `python -m pytest -q` -> `475 passed, 7 skipped`;
+- `python -m compileall -q agent_core tool_library tests scripts` -> passed;
+- `git diff --check` -> passed, with only existing LF/CRLF conversion warnings;
+- `python scripts/verify_preproduction_readiness.py --require-ready` ->
+  `valid=true`, `full_flow_execution_ready=true`;
+- the branch is `codex/flow-p0-realtime-overhaul`, ahead of its remote by one
+  commit, with the existing runtime/policy/test work still uncommitted.
+
+The VM prerequisite for the next live gate has been confirmed by the operator.
+The remaining live prerequisites are the exact target acknowledgement,
+Docker daemon, separately supplied HTTPS Agent endpoint/expected peer, and the
+SecretBroker environment variable. The deterministic Wave 2 replan and the
+real natural-language CLI Flow have not yet been run in this execution.
+
+## 2026-08-05 Local Image Cleanup Gate
+
+Repository-scoped local image cleanup is implemented and verified:
+
+- `python -m pytest tests/execution/test_kali_tool_image_release.py -q` ->
+  `62 passed`;
+- dry-run selected only `xuanjipt-tools:kali-repro-g` and
+  `xuanjipt-tools:kali-repro-h`;
+- manifest/base/reproducibility/evidence-bound references and the canonical
+  development tag were protected;
+- no `docker image rm`, image prune, builder-cache prune, container removal,
+  or volume removal was run;
+- full non-live regression after the gate: `480 passed, 7 skipped`;
+- compileall and readiness verification passed.
+
+The remaining `Build Cache` reported by `docker system df` is intentionally
+outside this repository command and requires separate host maintenance.
+
+## 2026-08-05 Deterministic Wave 2 Replan Live Acceptance
+
+The exact-target Wave 2 Flow completed against the operator-confirmed VM:
+
+- Non-live replan/scope contract: `20 passed`;
+- `python -m pytest tests/live/test_agent_planning_flow.py -m docker_live -q -s`
+  with target and acknowledgement both `192.168.240.128`: `1 passed in 35.54s`;
+- the harness used the real Docker Stage 4/Nmap path and a deterministic local
+  Agent transport response, so no external Provider request was made;
+- the Flow used `single_host_nmap_replan`, produced a bounded replan proposal,
+  and left every follow-up Action terminal or pruned;
+- persisted state contained only the authorized host; raw Nmap XML was read
+  back through authorized Evidence and was absent from Blackboard/report data;
+- lease state was empty at terminal completion and read-only Docker checks found
+  zero managed containers and zero managed volumes.
+
+This is Wave 2 preproduction test-only evidence. The real natural-language CLI
+entry remains a separate pending live gate.
+
+## 2026-08-05 Real Agent Entry And Natural-Language CLI Boundary
+
+The first two development tasks are implemented without enabling checked-in
+defaults or making a live request:
+
+- `build_flow_application(...)` now accepts an explicit Agent policy, creates a
+  per-identity one-shot SecretBroker grant, and routes Agent transport through
+  `NetworkPolicy`.
+- `flow_cli` now accepts `--agent-policy` and `--agent-secret-env`; plaintext
+  secret material is used only to issue the in-memory grant and is not persisted.
+- Added `tests/live/test_agent_natural_language_cli_flow.py`, which invokes the
+  real CLI natural-language `create` path and asserts terminal status, ordered
+  events, Evidence/Blackboard boundaries, lease release, and cleanup.
+- Added fixture-only Agent policy
+  `tests/fixtures/policies/agent_cli_test.yaml`; a real run must use a separate
+  user-supplied HTTPS endpoint policy and expected peer.
+- With no explicit Agent/VM prerequisites, the new live gate skips safely:
+  `12 passed, 1 skipped` in the focused CLI/live selection.
+- Agent/egress/CLI/readiness focused verification: `34 passed, 1 skipped`.
+- Full non-live regression after the implementation: `475 passed, 7 skipped`.
+- `python -m compileall -q agent_core tool_library tests scripts` and
+  `git diff --check` passed. The readiness verifier returned `valid=true` and
+  `full_flow_execution_ready=true`.
+- Read-only Docker residue checks returned zero managed containers and zero
+  managed volumes.
+
+Implementation plan and execution record:
+`docs/superpowers/plans/2026-08-05-real-natural-language-agent-cli-flow.md`.
+
+The actual Agent endpoint plus Docker CLI Flow remains pending explicit
+endpoint, expected-peer, SecretBroker environment, and VM acknowledgement.
+No live request was made in this development step.
+
+## 2026-08-05 Capability Acceptance Matrix And Final Handoff Refresh
+
+The acceptance source and human handoff now reflect the completed preproduction
+test-only evidence:
+
+- Matrix: `docs/开发文档/tool_migration_acceptance_matrix.yaml`.
+- Handoff: `docs/开发文档/tool_migration_acceptance_matrix.md`.
+- Full non-live regression: `475 passed, 7 skipped`; compileall passed.
+- Low-risk Docker coverage: `4 passed`; Agent-to-Docker Flow: `1 passed`.
+- Local-fake failure injection: `10 passed`; all ten required fault plans,
+  zero real network calls, and zero daemon/VM stop calls.
+- Managed Docker residue: `0` containers and `0` volumes.
+- Preproduction test-only is accepted for exactly `192.168.240.128`.
+  Production remains blocked by release approval, vulnerability, signature,
+  ownership, and rollback-bundle requirements.
+
+The matrix verifier is the final readiness check:
+
+```text
+python scripts/verify_preproduction_readiness.py --require-ready
+```
+
+No additional live test is required for this handoff. If a future live run
+finds the VM powered off or unavailable, stop immediately and wait for operator
+restart; do not retry or switch targets.
+
+## 2026-08-05 Local Fake Failure-Injection And Recovery Acceptance
+
+The deterministic recovery matrix now runs entirely with local fakes. It does
+not contact `192.168.240.128`, make external Provider/Browser/Search requests,
+or stop the real Docker daemon or VM.
+
+- `python -m pytest -m failure_injection -q -s` ->
+  `10 passed, 469 deselected in 2.84s`.
+- Covered fault plans: `container_death`, `daemon_unavailable`,
+  `worker_crash`, `sqlite_busy`, `lease_expired`, `stale_fence`, `cancelled`,
+  `timeout`, `output_overflow`, and `network_denied`.
+- Every case reached `failed`, `cancelled`, or `timed_out`; released or expired
+  its SQLite lease; removed all fake managed sandboxes; emitted exactly one
+  durable terminal tool-call transition; and completed two recovery attempts
+  without duplicating terminal state.
+- The output-overflow case retained bounded bytes in owned Evidence and exposed
+  only the opaque Evidence reference. Network denial occurred before fake
+  sandbox creation. Daemon and SQLite unavailability were injected once and
+  recovered on the deterministic retry.
+- The RED matrix found that `InMemoryEnvironmentGraphStore` committed the same
+  `(task_id, source_action_id, truth_version_after)` delta twice during retry.
+  It now mirrors the Neo4j `MERGE` identity and reports only the first commit.
+- Related recovery/job/lease/sandbox/audit/egress tests: `65 passed`.
+- Full non-live regression: `473 passed, 6 skipped`; compileall and
+  `git diff --check` passed, preproduction readiness remains `true`, and
+  read-only Docker residue checks returned zero containers and zero volumes.
+
+The capability acceptance matrix and final handoff were refreshed in the next
+checkpoint above. Production enablement remains blocked.
+
+## 2026-08-05 Low-Risk Docker Coverage Acceptance
+
+The authorized low-risk Docker coverage was executed with the target and
+acknowledgement both exactly `192.168.240.128`, test-only policy, and an
+explicit TLS probe port of `443`:
+
+- `python -m pytest tests/live/test_docker_low_risk_tools.py -m docker_live -q -s`
+  -> `4 passed in 7.70s`.
+- `file` and `strings` succeeded on the uploaded bounded artifact; malformed
+  non-ELF `readelf` and `objdump` cases returned the expected bounded parser
+  failures with Evidence references.
+- Pinned-image ELF fixture parsing succeeded for `file`, `readelf`, and
+  `objdump`, with structured outputs only and raw streams retained in
+  Evidence.
+- `openssl` attempted only `192.168.240.128:443` and returned a bounded
+  `process_exit_nonzero` result with Evidence; no other target or port was
+  selected.
+- The live harness now seeds the minimum Flow/Task identity and acquires and
+  releases SQLite leases with fencing tokens before direct audited runner
+  calls. This preserves the durable tool-call audit contract.
+- Post-run managed container and volume checks returned zero. Full non-live
+  regression remains `461 passed, 6 skipped`; preproduction readiness remains
+  `true` and production remains disabled.
+
+Next action is local fake fault-injection and recovery acceptance. If a future
+live run observes the authorized VM powered off or otherwise unavailable, stop
+immediately and wait for operator restart; never retry against another target.
+
+## 2026-08-05 Minimal Critical-Path Baseline
+
+Before beginning the confirmed test-only preproduction critical path, the
+current working tree was measured without reverting existing changes:
+
+- Full regression: `423 passed, 6 skipped in 22.29s`. The skipped cases are
+  opt-in live tests; no real external Provider traffic or daemon fault
+  injection was run.
+- `python -m compileall -q agent_core tool_library tests scripts` exited 0.
+- `git diff --check` exited 0; Git reported only existing LF/CRLF conversion
+  warnings.
+- The development image verifier returned `verified=true` and
+  `production_approved=false` for
+  `xuanjipt-tools@sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8`,
+  runtime user `65532:65532`, five direct packages, and six declared
+  executables.
+- The checked-in execution policy remains disabled for all real adapters,
+  backends, capabilities, and containers. The authorized live target remains
+  exactly `192.168.240.128`.
+
+This supersedes the older 408/5 and README 415/6 local count snapshots for
+the current dirty working tree; the historical records remain unchanged.
+
+## 2026-08-05 Preproduction Critical-Path Development Gate
+
+The development required before the separately authorized complete real-system
+Flow is implemented and locally verified. The complete Flow itself has not
+been run in this gate.
+
+- Full non-live regression: `461 passed, 6 skipped`. The six skips are the
+  opt-in Docker live tests; no external Provider traffic or daemon/VM fault
+  injection was performed.
+- `python -m compileall -q agent_core tool_library tests scripts`: passed.
+- Image verification: `verified=true`, `production_approved=false`, digest
+  `sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8`,
+  runtime user `65532:65532`, six executables.
+- Read-only Docker residue checks found zero managed containers and zero
+  managed volumes.
+- `python scripts/verify_preproduction_readiness.py --require-ready` passed;
+  the acceptance matrix is
+  `docs/开发文档/tool_migration_acceptance_matrix.yaml` and the human-readable
+  handoff is `docs/开发文档/tool_migration_acceptance_matrix.md`.
+
+Implemented gates include identity-bound Agent analysis, opaque one-shot
+SecretBroker grants, centralized fail-closed DNS/peer/redirect/proxy Egress
+decisions, explicit Docker `egress_targets`, durable redacted tool-call
+transitions, denial-first high-risk policy, exact-target live harness checks,
+local Browser/Search fixtures, and idempotent cleanup assertions. The checked-in
+execution, egress, high-risk, Browser/Search, and Agent defaults remain
+disabled or fixture-only; production remains disabled.
+
+Next action is an explicit operator go/no-go for the separate complete Flow
+run against exactly `192.168.240.128`. On any stop condition, terminate the
+run, release the lease, and remove managed containers and volumes in `finally`.
+
+## 2026-08-05 First Real LLM + Real-Host Flow
+
+The first end-to-end Flow using the configured OpenAI-compatible Agent backend
+and the explicitly authorized VMware host-only VM `192.168.240.128` completed
+successfully. The checked-in default policy stayed disabled; the run used the
+test-only Docker Nmap policy and the constrained `single_host_nmap` planner.
+
+Run record:
+
+- Agent endpoint: `https://6a.g-bits.com/v1`; model: `gpt-5.6-sol` (API key is
+  read from `.env` and is not recorded here).
+- Flow: `flow-a5a6f44d726351cda42bad58ce5cb27b`; Task:
+  `task-e823c5c3420a4a78bf0ef80f98afd9af`.
+- Terminal state: Flow/Task `finished`; 25 ordered events; memory version 1;
+  no pending question or approval and no active lease.
+- Stage 1 contained exactly one Action: `op_port_scan` against the authorized
+  host. Nmap returned 15 open ports: `21, 22, 80, 135, 139, 445, 3306, 3389,
+  8009, 8080, 49152, 49153, 49154, 49155, 49156`.
+- Raw Nmap stdout was stored as encrypted, Flow/Task/Action-owned Evidence
+  (`sha256:cc7c8ee9e2dfce93f6bc4ccaa39ebc701df45cfe32d908999ec588ba977caaa5`,
+  5,245 bytes). Blackboard and report contain only parsed port/service facts
+  and the Evidence reference; raw Nmap XML is absent from both.
+- Persisted state contains no IPv4 target other than `192.168.240.128`.
+  Read-only Docker checks after completion returned zero containers and zero
+  volumes.
+
+The optional `naabu` workflow step was unsupported because no adapter is
+registered; the required Nmap step succeeded, so this does not affect the
+single-host low-risk acceptance. The next wave is the deterministic,
+scope-constrained replan from these Nmap facts.
+
+## 2026-08-05 Real Single-Host Agent-to-Docker Flow Checkpoint
+
+The first complete low-risk Flow was executed against the explicitly owned
+VMware host-only Windows VM `192.168.240.128`. This checkpoint keeps the
+checked-in default execution policy disabled and uses the test-only Nmap Docker
+policy with the pinned development image.
+
+Implemented for this gate:
+
+- `build_flow_application(...)` accepts an explicit constrained Planner.
+- Stage 6 rejects every planned `target`, `host`, and `url` outside the
+  persisted Flow scope before reviewer or runtime execution.
+- `build_single_host_nmap_stage1_plan(...)` emits exactly one real
+  `op_port_scan` Action and no Mock follow-up Actions.
+- Flow creation accepts an optional pre-authorized scope, so Agent intent
+  output that proposes another host becomes a pending scope-expansion question.
+- `flow_cli` accepts `--execution-policy`, `--planner single_host_nmap`, and a
+  single `--scope` value for controlled live runs.
+- The Agent intent prompt path now resolves to the checked-in
+  `prompts/agents/intent_agent_prompt.md` asset; the previous missing path
+  caused every default Agent intent call to fail before HTTP execution.
+
+Live verification:
+
+- `python -m pytest tests/live/test_agent_planning_flow.py -m docker_live -q -s`
+  with both target variables exactly `192.168.240.128` -> `1 passed in 36.31s`.
+- The test used the real OpenAI-compatible Agent backend boundary with a
+  deterministic in-process HTTP response, the real Docker Stage 4 runtime and
+  Nmap, Evidence-backed raw output, structured Blackboard facts, report
+  generation, released leases, and zero managed sandboxes.
+- No CIDR range, peer discovery, second host, credential action, exploit,
+  provider call, or high-risk capability was used.
+
+This proves one real single-host low-risk Flow, not full multi-Operator tool
+coverage or production enablement. Browser/Search, secret/egress governance,
+durable audit events, high-risk isolation, and failure-injection work remain
+deferred as planned.
+
+## 2026-08-04 Next Gate: Real-Environment Verification
+
+The user confirmed that the next meaningful development gate is one controlled
+test in a suitable real Docker environment. Do not continue expanding tool
+capabilities on top of the unverified Task 3 draft before this gate.
+
+Required order:
+
+1. Generate `knowledge_base/tools/kali_tool_inventory.json` from the exact
+   immutable Kali image and review every non-`catalog_only` disposition.
+2. Run the focused inventory, adapter, and orchestration contracts.
+3. Create a test-only policy fixture that enables only the Docker backend and
+   Nmap with `allow_preproduction: true`; do not enable the checked-in default
+   policy.
+4. Run one Agent end-to-end Flow against an explicitly owned local test target:
+   `Flow input -> planning -> lease/HITL -> Operator -> Docker Adapter ->
+   Evidence -> Blackboard -> cleanup`.
+5. Confirm raw output exists only in Evidence, Blackboard contains only bounded
+   structured facts and references, execution identity and scope are retained,
+   leases are released, and no managed container or volume remains.
+6. Run the broader regression gate only after the focused live Flow succeeds.
+
+Until an appropriate environment is available, keep every backend, real tool,
+and capability disabled. Production signing, approval, rollout, and high-risk
+execution remain outside this first live verification gate.
+
+## 2026-08-05 Controlled Single-Host Live Flow Checkpoint
+
+The first controlled Agent Flow was executed against the explicitly owned
+Windows VM target `192.168.240.128` on the VMware host-only network. The test
+used a test-only policy fixture under `tests/fixtures/policies/` and did not
+modify the checked-in default policy.
+
+Live path and safety boundary:
+
+- Flow input used a deterministic scoped analyzer with exactly one private
+  unicast target: `192.168.240.128`.
+- Planning produced the normal basic exposure DAG; only the `op_port_scan`
+  action used the real Docker Operator runtime. Other unsupported follow-up
+  Operators remained mock/controlled runtime paths and did not create network
+  adapters.
+- The Nmap adapter now uses fixed `--unprivileged -Pn -sT -sV
+  --version-light -n -T3 --top-ports 100 --max-retries 1 --host-timeout 120s`
+  arguments, so it does not perform DNS lookups or accept a caller-authored
+  command/target range.
+- The image was the immutable Kali digest
+  `xuanjipt-tools@sha256:ab2e1fdcc547db027e1f5ba3972ecf0ca1097c85a14bb06c0676cc7a95ec6cfd`,
+  running as `65532:65532` in the Docker Flow sandbox.
+
+Observed result:
+
+- `python -m pytest tests/live/test_docker_nmap_flow.py -m docker_live -q -s`
+  -> `1 passed in 38.74s`;
+- Flow id: `flow-bbffc35377735012b85e819eb1daee01`;
+- 14 open ports were recorded: `21, 22, 80, 135, 139, 445, 3306, 3389,
+  8009, 8080, 49152, 49153, 49154, 49155`;
+- raw stdout was persisted as encrypted Evidence with Flow/Task/Action
+  ownership; Blackboard contained only bounded parsed facts and no Nmap XML;
+- execution identity and exact scope were retained, leases were empty at
+  terminal state, and post-test managed container and volume counts were zero.
+
+This is a successful preproduction single-host live acceptance. It does not
+approve the image for production, enable the checked-in default policy, or
+authorize scanning any other host or network range.
+
+## 2026-08-05 Next Tasks: Low-Risk Docker Coverage And Full Acceptance
+
+Status: in progress. The checked-in default execution policy remains disabled;
+all live execution uses test-only policy fixtures and an explicitly acknowledged
+single-host target. The authorized network target for this work is exactly
+`192.168.240.128` on the VMware host-only network. No CIDR range, peer discovery,
+or other host is in scope.
+
+Required delivery order:
+
+1. Expand real Docker coverage for the controlled low-risk adapters: `file`,
+   `strings`, `readelf`, `objdump`, and an explicitly configured `openssl`
+   TLS endpoint. Verify artifact upload/download, Flow sandbox reuse and
+   cross-Flow isolation, non-root/read-only/no-host-mount constraints, bounded
+   output, parser failures, Evidence ownership, and cleanup.
+2. Exercise the real Agent/LLM intent and planning path, including constrained
+   replanning and DAG patches. Agent output must not expand the exact authorized
+   scope `192.168.240.128`.
+3. Complete opaque secret grants and centralized DNS/redirect/egress policy;
+   prove that plaintext secrets are absent from serialized state, events,
+   Blackboard, Evidence previews, and reports.
+4. Persist ordered, idempotent, redacted tool-call audit events and verify
+   replay after worker/process restart and Flow recovery.
+5. Add one-shot high-risk/interactive governance tests for approval, leases,
+   fencing, cancellation, timeout, output limits, and default denial. Do not
+   enable real credential or exploitation actions without separate approval.
+6. Add failure-injection acceptance for container/daemon death, worker crash,
+   SQLite contention, lease expiry, stale fencing, cancellation, timeout,
+   output overflow, and network denial. Every terminal path must release leases
+   and leave no managed container or volume.
+7. Add explicit Browser/Search/Provider sandbox live tests; no implicit provider
+   fallback or unscoped external network access.
+8. Create the capability acceptance matrix with catalog/implementation/fake/live
+   evidence, production enablement, policy owner, rollback owner, and residual
+   risk. Production enablement remains blocked until the Kali image has a final
+   registry digest, passing vulnerability gate, verified signature, named owner,
+   and rollback bundle.
+
+Item 1 is complete at the 2026-08-05 low-risk checkpoint below. The next
+implementation wave starts with scoped build-artifact lifecycle management and
+item 2's Agent planning boundary. `provider_live` and `failure_injection` are
+not yet registered; skipped live tests do not satisfy the final acceptance
+gate.
+
+## 2026-08-05 Low-Risk Docker Adapter Live Expansion Checkpoint
+
+The first low-risk artifact live wave now runs through the real Docker
+`BackendAtomicActionRunner` and the pinned development image. It uses the
+explicitly acknowledged scope `192.168.240.128` only as Flow scope; artifact
+analysis itself does not send network traffic to the VM.
+
+Verification evidence:
+
+- `python -m pytest tests/live/test_docker_low_risk_tools.py -m docker_live -q -s`
+  -> `2 passed in 2.97s`;
+- `file` and `strings` executed successfully against the uploaded artifact;
+- `readelf` and `objdump` executed in the real container and returned bounded,
+  Evidence-backed parser failures for the intentionally non-ELF fixture;
+- artifact upload/download SHA-256 verification passed;
+- the same Flow reused one sandbox, distinct Flow IDs received distinct
+  containers and volumes, and the live container was non-root with read-only
+  rootfs, `cap_drop=ALL`, and only the managed `/work` volume;
+- Evidence references retained Flow/Task/Action ownership and raw streams did
+  not enter structured outputs;
+- terminal cleanup left no managed sandbox.
+
+The development image manifest now declares five executable paths: `file`,
+`strings`, `nmap`, `readelf`, and `objdump`. `openssl` remains intentionally
+blocked at the manifest gate because it is not yet a locked direct package;
+enabling it requires a new exact package lock, reproducible image build, bound
+SBOM/scan, and a new digest before any TLS live test. A valid ELF artifact
+success case for `readelf`/`objdump` and that OpenSSL release wave remain open.
+
+## 2026-08-05 Post-Restart Single-Host Live Rerun
+
+After the owned Windows VM was restarted, the combined live gate was rerun with
+the exact target acknowledgement:
+
+```text
+$env:XUANJIPT_DOCKER_LIVE_TARGET=192.168.240.128
+$env:XUANJIPT_DOCKER_LIVE_ACK=192.168.240.128
+python -m pytest tests/live/test_docker_nmap_flow.py tests/live/test_docker_low_risk_tools.py -m docker_live -q -s
+```
+
+Result: `3 passed in 39.43s`.
+
+- Nmap Flow remained scoped to `192.168.240.128` and recorded ports `21`, `22`,
+  `80`, `135`, `139`, `445`, `3306`, `3389`, `8009`, `8080`, and `49152-49155`.
+- The Nmap Flow retained one Evidence reference, bounded Blackboard facts,
+  terminal lease release, and no managed sandbox after cleanup.
+- The low-risk artifact wave retained the same artifact SHA-256 and passed
+  upload/download, Evidence ownership, non-root/read-only sandbox, same-Flow
+  reuse, and cross-Flow isolation checks.
+- The combined test created no request for any other host or network range.
+
+## 2026-08-05 Remaining Low-Risk Docker Preparation Complete
+
+The remaining low-risk image and live-test preparation is complete. This
+checkpoint supersedes the open ELF/OpenSSL items in the earlier low-risk
+checkpoint, but it does not complete the broader acceptance tasks below or
+approve production execution.
+
+Image and evidence results:
+
+- Two uncached `linux/amd64` builds with `--pull=false --no-cache
+  --provenance=false` produced the same immutable identity from tags
+  `xuanjipt-tools:kali-repro-i` and `xuanjipt-tools:kali-repro-j`:
+  `xuanjipt-tools@sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8`.
+- The exact direct-package lock now contains `binutils`, `ca-certificates`,
+  `file`, `nmap`, and `openssl=3.6.3-1`; its SHA-256 is
+  `sha256:36f1e5ce73e7f549022e62a3f186a06490d80fd45456b78f998c9fdb4900fe92`.
+- Repository evidence generation bound 101 installed packages, 143 CycloneDX
+  components, and 6 declared executable paths. Grype still reports 0 Critical,
+  1 High, and 1 Medium finding, so production approval remains blocked.
+- The regenerated Kali inventory contains 536 executable paths: 311
+  `catalog_only`, 6 `controlled`, 75 `interactive_isolated`, 117 `prohibited`,
+  and 27 `service_only`. The controlled set is exactly `file`, `nmap`,
+  `objdump`, `openssl`, `readelf`, and `strings`.
+- The checked-in default policy points at the new digest but retains
+  `container.enabled=false`, `real_adapters_enabled=false`, every backend
+  disabled, and every capability/tool list empty. The generated development
+  policy also enables no backend or tool.
+
+Controlled live results against the explicitly owned VMware host-only Windows
+VM, with target and acknowledgement both exactly `192.168.240.128`:
+
+- The combined Nmap and low-risk suite completed with `5 passed in 43.34s`.
+  Nmap used its fixed adapter arguments and recorded only the same 14 target
+  ports: `21`, `22`, `80`, `135`, `139`, `445`, `3306`, `3389`, `8009`,
+  `8080`, and `49152-49155`.
+- A valid `/usr/bin/true` ELF copied from the pinned image was uploaded through
+  the artifact boundary. `file`, `readelf`, and `objdump` all succeeded;
+  `readelf` reported x86-64 and `objdump` reported 47 imported symbols, with 3
+  owned Evidence records and no raw streams in structured output.
+- OpenSSL was explicitly limited to target port `443`. The real adapter ran in
+  Docker and returned the bounded, Evidence-backed failure
+  `process_exit_nonzero`; no TLS handshake was established and no alternate
+  port or host was attempted. The focused ELF/OpenSSL rerun completed with
+  `2 passed in 4.48s`.
+- Artifact upload/download, non-root user `65532:65532`, read-only rootfs,
+  `cap_drop=ALL`, no host bind mounts, same-Flow sandbox reuse, cross-Flow
+  isolation, Evidence ownership, bounded output, and terminal cleanup all
+  passed. Post-test queries found zero managed containers and zero managed
+  volumes.
+
+Fresh local acceptance evidence:
+
+- image release, policy, inventory, and Stage 4 Docker focus:
+  `103 passed in 1.95s`;
+- standalone disabled-development verifier: exit 0 with `verified=true`,
+  `production_approved=false`, 5 direct packages, and 6 executables;
+- full regression: `408 passed, 5 skipped in 19.55s`; the skipped tests are
+  opt-in live cases and were executed separately with explicit target scope;
+- `python -m compileall -q agent_core tool_library tests scripts`: exit 0.
+
+No CIDR range, peer discovery, external target, credential action, exploit,
+raw terminal, or high-risk capability was used. Items 2-8 in the broader
+acceptance list remain future work and require their own safety gates.
+
+## 2026-08-05 Ordered Next Development Tasks
+
+Status: planned. Work must proceed in the order below because provider live
+tests, high-risk governance, and staged enablement depend on secrets, egress,
+and durable audit behavior. Each task is independently reviewable and remains
+disabled by default. No task authorizes a commit, production rollout, external
+provider call, credential action, exploit, or target beyond the exact owned VM
+`192.168.240.128`.
+
+### Task A: Bound Local Docker Image And Cache Growth
+
+Purpose: stop routine reproducibility checks from accumulating alphabetically
+numbered tags while preserving the current manifest image and explicit rollback
+evidence.
+
+Files:
+
+- modify `tool_library/tool_image_release.py` and
+  `scripts/manage_tool_image.py`;
+- extend `tests/execution/test_kali_tool_image_release.py`;
+- update `docs/开发文档/tool_image_operations.md`.
+
+Implementation and acceptance:
+
+- [ ] Add tests for stable temporary reproducibility tags, protected digests,
+  repository scoping, dry-run output, and refusal to delete the manifest image,
+  base image, or evidence-bound tags.
+- [ ] Add a repository-owned cleanup command whose default is dry-run and whose
+  destructive mode requires an explicit `--apply`; never run global image or
+  builder pruning from the project command.
+- [ ] Define the dry-run interface as
+  `python scripts/manage_tool_image.py cleanup-local --manifest
+  docker/tools/image-policy.json --reproducibility
+  outputs/tool-image/kali-local-reproducibility.json`. The same command with
+  `--apply` is destructive and must not run without explicit user approval.
+- [ ] Reuse a fixed pair of verification tags on later builds and publish one
+  canonical local development tag only after the two image digests match.
+- [ ] Keep BuildKit cache reporting separate from image cleanup. Cache deletion
+  remains a manual host-maintenance action because it affects future build
+  speed and is not required for runtime correctness.
+- [ ] Verify with
+  `python -m pytest tests/execution/test_kali_tool_image_release.py -q`, the
+  cleanup dry-run, `docker image ls`, `docker system df`, and
+  `git diff --check`. Do not remove the current image during this task.
+
+### Task B: Prove Scope-Safe Agent Intent, Planning, And Replanning
+
+Purpose: replace the live Nmap test's deterministic scoped analyzer with the
+real `AgentIntentAnalyzer`, Agent wrappers, Stage 6 planner, and constrained DAG
+patch path without allowing model output to change execution scope.
+
+Files:
+
+- create `tests/live/test_agent_planning_flow.py`;
+- extend `tests/flow/test_flow_safety_boundary.py` and
+  `tests/flow/test_flow_stage6_integration.py`;
+- modify only if the RED tests expose a gap:
+  `agent_core/flow/cli.py`, `agent_core/agents/intent_agent.py`,
+  `agent_core/agents/plan_agent.py`, `agent_core/agents/replan_agent.py`,
+  `agent_core/dag_patch_validator.py`, and
+  `agent_core/orchestration/stage6_runtime.py`.
+
+Implementation and acceptance:
+
+- [ ] First inject a deterministic OpenAI-compatible HTTP response into the
+  real Agent backend. Cover valid single-host intent, malformed JSON, empty
+  replies, a hallucinated second host, CIDR expansion, and a DAG patch that
+  attempts to change scope.
+- [ ] Require every planned and patched Action to remain a subset of the
+  persisted authorized scope. Reject scope expansion before lease acquisition,
+  adapter selection, Docker creation, or network traffic.
+- [ ] Exercise one end-to-end Flow with exact scope `192.168.240.128`, one
+  constrained replan, Evidence persistence, bounded Blackboard facts, terminal
+  lease release, and zero managed containers/volumes.
+- [ ] Keep actual external LLM/provider traffic out of this task. Register and
+  run it later under `provider_live` only after Task C supplies secret and
+  egress enforcement.
+- [ ] Verify with
+  `python -m pytest tests/flow/test_flow_safety_boundary.py
+  tests/flow/test_flow_stage6_integration.py
+  tests/live/test_agent_planning_flow.py -q`, then run the existing explicitly
+  acknowledged `docker_live` command, `python -m pytest -q`,
+  `python -m compileall -q agent_core tool_library tests scripts`, and
+  `git diff --check`. The default execution policy must remain fully disabled.
+
+### Task C: Add Opaque Secret Grants And One Egress Decision Path
+
+Purpose: make credentials non-serializable outside the selected backend and
+apply the same DNS, connected-peer, proxy, and redirect decision to Docker,
+Agent/provider, Browser, and Search traffic.
+
+Files:
+
+- create `agent_core/governance/secret_broker.py`,
+  `tool_library/network_policy.py`,
+  `knowledge_base/policies/egress_policy.yaml`, and
+  `tests/governance/test_secret_and_egress_policy.py`;
+- integrate with `agent_core/agent_backend.py`,
+  `tool_library/backends/docker_engine.py`,
+  `tool_library/backends/browser_service.py`,
+  `tool_library/backends/search_service.py`, and
+  `agent_core/flow/events.py`.
+
+Implementation and acceptance:
+
+- [ ] Add RED tests for expiry, replay, wrong Flow/Task/Action/backend, DNS
+  rebinding, redirect escape, proxy bypass, metadata/link-local/multicast
+  denial, exact owned fixtures, and exact authorized-target exceptions.
+- [ ] Persist only opaque `secret://` references. Resolve plaintext only inside
+  the bound backend for the bound job and consume one-shot grants atomically.
+- [ ] Prove seeded plaintext is absent from Flow state, jobs, events,
+  Blackboard, Evidence previews, reports, exceptions, and test logs.
+- [ ] Run
+  `python -m pytest tests/governance/test_secret_and_egress_policy.py
+  tests/execution/test_browser_service_backend.py
+  tests/execution/test_search_provider_adapters.py
+  tests/flow/test_flow_events.py tests/flow/test_flow_safety_boundary.py -q`,
+  followed by `python -m pytest -q`. Network denial must fail closed without
+  provider fallback.
+
+### Task D: Persist Ordered, Redacted Tool-Call Audit Events
+
+Purpose: make tool state replayable after retry, worker restart, and Flow
+recovery without duplicating transitions or exposing raw streams and secrets.
+
+Files:
+
+- create `agent_core/execution/tool_call_store.py`,
+  `agent_core/execution/events.py`, and
+  `tests/execution/test_tool_execution_events.py`;
+- integrate with `agent_core/execution/job_store.py`,
+  `agent_core/execution/job_worker.py`, `agent_core/flow/store.py`,
+  `agent_core/flow/events.py`, and `agent_core/flow/observers.py`.
+
+Implementation and acceptance:
+
+- [ ] Define idempotent `tool.queued`, `tool.started`,
+  `tool.output_available`, `tool.completed`, `tool.failed`, `tool.cancelled`,
+  and `tool.rejected` transitions keyed by Flow/Task/Action/tool-call identity.
+- [ ] Commit each tool transition and corresponding Flow event atomically;
+  transaction rollback must publish neither side.
+- [ ] Cover legal ordering, duplicates, retries, cancellation, redaction,
+  process restart, replay/live boundaries, and observer non-interference.
+- [ ] Run
+  `python -m pytest tests/execution/test_tool_execution_events.py
+  tests/execution/test_execution_jobs.py tests/flow/test_flow_events.py
+  tests/flow/test_flow_observers.py tests/flow/test_flow_recovery.py -q`, then
+  `python -m pytest -q`. Replay must be deterministic with no missing or
+  duplicate transition.
+
+### Task E: Add Provider/Browser/Search Live Sandboxes
+
+Purpose: validate controlled service backends only after Task C protects
+provider credentials and all outbound destinations.
+
+Files:
+
+- register `provider_live` in `pytest.ini`;
+- create `tests/live/test_agent_provider_smoke.py` and
+  `tests/live/test_browser_search_smoke.py`;
+- add test-only policies/fixtures below `tests/fixtures/` without enabling the
+  checked-in default policy.
+
+Implementation and acceptance:
+
+- [ ] Require explicit endpoint, provider name, model, secret reference, and
+  acknowledgement variables; missing prerequisites must produce a precise
+  skip at test time, never import or collection failure.
+- [ ] Use an owned HTTP fixture for Browser redirect behavior and an explicitly
+  configured provider sandbox for Agent/Search. Forbid implicit provider
+  fallback and unscoped external destinations.
+- [ ] Verify redirect revalidation, peer-address enforcement, secret redaction,
+  bounded results, Evidence ownership, timeout/cancellation, and cleanup.
+- [ ] Run `python -m pytest -m provider_live -q -s`; a skipped suite does not
+  count as acceptance evidence.
+
+### Task F: Add One-Shot High-Risk Governance, Denial First
+
+Purpose: test approval, lease, fencing, cancellation, and cleanup contracts
+without authorizing real credential or exploit execution.
+
+Files:
+
+- create `tool_library/backends/isolated_job.py`,
+  `tool_library/adapters/high_risk.py`,
+  `knowledge_base/policies/high_risk_execution.yaml`, and
+  `tests/execution/test_high_risk_execution.py`;
+- integrate with `agent_core/governance/approval.py`,
+  `agent_core/agents/leased_execution_agent.py`,
+  `agent_core/execution/job_store.py`, and
+  `agent_core/execution/job_worker.py`.
+
+Implementation and acceptance:
+
+- [ ] Start with rejection tests for missing/stale approval, changed truth,
+  lost lease, stale fence, unauthorized target, expired secret, denied egress,
+  concurrency conflict, timeout, Flow stop, and worker crash.
+- [ ] Permit only finite typed adapter operations in a fresh one-shot container;
+  prohibit general stdin, PTY, listener shell, arbitrary executable/argv, and
+  open-ended framework sessions.
+- [ ] Require Evidence-only raw streams, immutable parameters, exact scope,
+  current approval, lease/fence identity, and unconditional terminal cleanup.
+- [ ] Keep every high-risk capability disabled. A real credential or exploit
+  live case requires separate user authorization after all denial tests pass.
+- [ ] Verify with
+  `python -m pytest tests/execution/test_high_risk_execution.py
+  tests/execution/test_execution_jobs.py tests/governance
+  tests/flow/test_flow_recovery.py -q`, followed by the full regression. The
+  checked-in policy must still enable no high-risk capability.
+
+### Task G: Failure Injection And Recovery Acceptance
+
+Purpose: prove every abnormal terminal path releases leases and Docker
+resources while preserving one coherent Evidence/Blackboard result.
+
+Files:
+
+- register `failure_injection` in `pytest.ini`;
+- create `tests/live/test_failure_injection.py`;
+- extend `tests/execution/test_docker_sandbox_lifecycle.py`,
+  `tests/execution/test_execution_jobs.py`, and
+  `tests/flow/test_flow_recovery.py` for deterministic fault injection before
+  using a live daemon.
+
+Implementation and acceptance:
+
+- [ ] Inject container death, daemon unavailability, worker crash, SQLite
+  contention, lease expiry, stale fencing, cancellation, timeout, output
+  overflow, and network denial.
+- [ ] Assert idempotent recovery, one Blackboard commit, valid Evidence
+  ownership, no surviving process, and zero managed containers/volumes.
+- [ ] Run `python -m pytest -m failure_injection -q -s`; skipped cases do not
+  satisfy this gate.
+
+### Task H: Capability Matrix And Release Decision
+
+Purpose: turn test evidence into an explicit per-capability rollout decision;
+this task does not imply that production requirements are currently met.
+
+Files:
+
+- create `docs/开发文档/tool_migration_acceptance_matrix.md`;
+- update `README.md`, `PROGRESS.md`, and the relevant execution/egress policies.
+
+Implementation and acceptance:
+
+- [ ] Record for every capability: catalog status, implementation, fake/unit
+  tests, live evidence, scope, approval, cancellation, image identity, policy
+  owner, rollback owner, production enablement, and residual risk.
+- [ ] Run full pytest, compileall, image verification, `docker_live`,
+  `provider_live`, `failure_injection`, `git diff --check`, and Docker resource
+  residue checks from a clean environment.
+- [ ] Keep production enablement blocked until the image has an approved
+  registry digest, resolved or excepted High finding, verified signature,
+  named release/rollback owners, and a complete rollback bundle.
+
+Immediate next task: Task A. After its focused tests and dry-run evidence pass,
+continue with Task B. Do not skip directly to provider live tests or high-risk
+adapter implementation.
+
+## 2026-08-04 Task 3 Static Inventory And Low-Risk Family Draft (historical pre-live state)
+
+Task 3 resumed from the Kali evidence checkpoint. The repository now contains
+the static implementation draft for complete executable discovery,
+classification, semantic Operator-family mapping, and the first additional
+low-risk adapters. Verification is intentionally deferred because the user
+identified the current environment as unsuitable for real testing.
+
+Implemented draft scope:
+
+- Added `scripts/build_tool_inventory.py` with an immutable-image and bound-SBOM
+  gate, deterministic merge and classification logic, and fixed Docker argv
+  for `find`, `dpkg-query`, and `sha256sum` probes.
+- Inventory probe commands are shell-free, offline, read-only, capability-free,
+  `no-new-privileges`, and bounded by PID, memory, and CPU limits.
+- Added conservative dispositions for every discovered path:
+  `controlled`, `service_only`, `interactive_isolated`, `catalog_only`, or
+  `prohibited`. Raw shells, interpreters, package managers, maintainer scripts,
+  and the image entrypoint cannot become controlled adapters.
+- Added `knowledge_base/tools/operator_family_mapping.yaml` for recon, web,
+  TLS/DNS, content discovery, secret scanning, dependency analysis,
+  binary/mobile analysis, cloud review, vulnerability validation, credential
+  testing, exploitation, and post-exploitation.
+- Added fixed-argv adapters for scoped OpenSSL TLS handshakes and read-only
+  `readelf`/`objdump` analysis, plus checked-in parser fixtures and static test
+  contracts. Existing Nmap, file, and strings adapters remain the other three
+  controlled inventory entries.
+- Added parser-level structured-output bounds for all three existing adapters:
+  file descriptions are capped at 4096 characters, strings at 1024 entries and
+  4096 characters per entry, and Nmap at 1024 open-service records. Truncated
+  results carry explicit counts and flags through Atomic Action and Operator
+  metadata so Blackboard can record that the fact set is incomplete.
+- Registered `aa_openssl_tls_probe` and `op_tls_certificate_review`, and added
+  disabled PentAGI compatibility entries for OpenSSL, readelf, and objdump.
+- The checked-in execution policy remains unchanged at the safety boundary:
+  every backend is disabled, `real_adapters_enabled=false`, and both enabled
+  tool lists are empty.
+
+At the time of this draft, the following items were not complete or verified;
+the inventory and first controlled live Flow were completed by the
+2026-08-05 checkpoint above. The remaining production gates are still open.
+
+Historical draft boundary:
+
+- `knowledge_base/tools/kali_tool_inventory.json` had not yet been generated;
+  no executable count or disposition count was claimed in this draft.
+- The current development manifest still declares only `file`, `strings`, and
+  `nmap`. OpenSSL, readelf, and objdump remain fail-closed at the manifest gate
+  until the generated inventory is reviewed and the manifest is regenerated;
+  their static adapter registration does not make them enableable.
+- The expanded inventory, family, adapter, orchestration, and full regression
+  tests had not been run after this draft.
+- No compile check, CLI smoke, Docker probe, live adapter execution, policy
+  enablement, or Git commit had been performed for this draft.
+
+The following resume instructions describe the pre-live handoff and are now
+superseded by the 2026-08-05 single-host live checkpoint. Keep all default
+capabilities disabled while extending the remaining Operator families.
+
+## 2026-08-04 Ephemeral Kali Nmap Runtime Checkpoint
+
+The immutable Kali development candidate was exercised manually in an
+auto-removed Docker container against the user-authorized private scope
+`192.168.10.1/24`. This was a Docker-only operational smoke, not an Agent or
+Operator execution-path test.
+
+Runtime evidence:
+
+- image:
+  `xuanjipt-tools@sha256:ab2e1fdcc547db027e1f5ba3972ecf0ca1097c85a14bb06c0676cc7a95ec6cfd`;
+- isolation: image user `65532:65532`, read-only root filesystem,
+  `--cap-drop ALL`, `no-new-privileges`, 64-process, 256 MiB, and one-CPU
+  limits, with `--rm` lifecycle cleanup;
+- the initial default Nmap host-discovery invocation exited before scanning
+  because the non-root, capability-free container could not open a raw socket;
+- adding only Nmap's `--unprivileged` mode allowed the discovery run to
+  complete while retaining all container restrictions;
+- command scope was host discovery only: `nmap --unprivileged -sn -n -T3
+  --max-retries 1 --host-timeout 10s 192.168.10.1/24`;
+- result: `256 IP addresses (0 hosts up) scanned in 104.16 seconds`;
+- no stopped temporary container remained after the run.
+
+This proves that the pinned image can execute Nmap in a tightly restricted
+ephemeral container. It does not enable the checked-in Docker policy, register
+an Nmap capability, or prove Agent orchestration. The current development
+boundary remains the complete executable inventory and one-disposition-per-
+executable classification, followed by incremental low-risk Operator adapter
+work while all real execution paths stay disabled by default.
+
+## 2026-08-04 Kali Evidence And Disabled Runtime Policy Checkpoint
+
+The reproducible local Kali digest is now bound to a schema-v2 development
+manifest, complete package inventory, CycloneDX SBOM, Grype report, and the
+checked-in disabled runtime identity. The immutable image remains
+`xuanjipt-tools@sha256:ab2e1fdcc547db027e1f5ba3972ecf0ca1097c85a14bb06c0676cc7a95ec6cfd`.
+
+Evidence results:
+
+- the final `dpkg` inventory contains 101 packages and exactly matches the
+  captured offline bundle inventory;
+- Docker Scout recorded 143 versioned CycloneDX components;
+- Grype 0.116.1 reports 0 Critical, 1 High, 1 Medium, and no other matches;
+- the manifest binds the build definition, reproducibility record, v2 lock,
+  package inventory, SBOM, scan, runtime labels, and three declared
+  executables;
+- the checked-in policy points to the Kali digest but keeps the container,
+  every backend, every capability, every real adapter, and every tool disabled.
+
+Fresh verification:
+
+- Kali supply-chain focus: `81 passed`;
+- Stage 4 Docker runtime and lifecycle focus: `30 passed`;
+- standalone disabled-development verifier: exit 0 with `verified=true`,
+  `production_approved=false`, 4 direct packages, and 3 executables;
+- full regression: `378 passed in 19.47s`;
+- compile and `git diff --check`: exit 0, with line-ending warnings only.
+
+The image is not production approved: it has no registry identity or signature
+and retains one High vulnerability match. The next implementation boundary is
+the complete executable inventory and low-risk Operator-family classification;
+do not enable any capability while that work is in progress. Detailed resume
+instructions are in
+`docs/superpowers/plans/2026-08-04-kali-evidence-checkpoint.md`.
+
+## 2026-08-04 Kali Local Bundle Reproducibility Checkpoint
+
+The local-development replacement path now has a repository-owned offline
+Kali package bundle and a reproducible non-root image. The approved base is
+`kalilinux/kali-rolling@sha256:3093a0bd1f1196f4b10ab8e4a671929a6cd0153768642e6aa20dfced5e4132c5`;
+the bundle digest is
+`sha256:22fde788bab3b557d4978be8e862ba057c85f57936a22833eff60302d87b7ff4`.
+
+Two uncached builds produced the same local repository digest:
+`xuanjipt-tools@sha256:ab2e1fdcc547db027e1f5ba3972ecf0ca1097c85a14bb06c0676cc7a95ec6cfd`.
+The runtime user is `65532:65532`. Focused Kali release tests report 53 passed,
+and the compile check exits 0.
+
+This is not the final Kali release. SBOM generation, Grype scanning, final
+package inventory binding, manifest/runtime-policy migration, and full
+regression remain pending. Detailed resume instructions are in
+`docs/superpowers/plans/2026-08-04-kali-local-bundle-checkpoint.md`.
+
+## 2026-08-03 Kali Image Scope Correction
+
+The user identified and confirmed a scope mismatch in the current Task 2
+image work. All three local `xuanjipt-tools` tags are based on Debian 12
+Bookworm Slim, not Kali Linux:
+
+- `xuanjipt-tools:task17-prerequisite` is the initial Debian-based controlled
+  execution smoke image at
+  `sha256:7558e96b647c4ff46f599811fce82e28fd81cbb3ad7465894ec5d30c2d6f550e`.
+- `xuanjipt-tools:task17-supply-chain-v1` is the Debian-based reproducible
+  development image at
+  `sha256:fc075331b8fefe3b1ffc8d4fd0cf1fdd78e5b0a432b47f5979f59ebc3de5a307`.
+- `xuanjipt-tools:task17-repro-check` is only a second tag for the exact same
+  `fc075331...5a307` image, created to prove reproducibility.
+
+These images contain the minimal controlled `file`, `strings`/`binutils`, and
+`nmap` tool set. They validate the Docker sandbox, immutable-image checks,
+version lock, SBOM, vulnerability-report binding, and runtime manifest gate,
+but they do not implement the requested PentAGI Kali tool-image migration.
+
+Status correction:
+
+- Treat the completed Task 2 code as a reusable supply-chain and sandbox
+  framework prototype, not as the final Kali image deliverable.
+- The current local image remains development-only, disabled by policy, and
+  not production approved.
+- Do not start the Kali executable inventory or claim Task 3 completion from
+  the Debian image.
+- Task 2 must be reopened for the image-content layer before Task 3 proceeds.
+
+Required next work:
+
+1. Select and pin an approved Kali base-image repository digest.
+2. Select a reproducible Kali snapshot/repository strategy and exact package
+   set matching the intended PentAGI tool coverage.
+3. Rebuild the non-root image while preserving the existing sandbox and
+   no-raw-shell constraints.
+4. Regenerate and bind the Kali SBOM and vulnerability report, then repeat the
+   two-build digest reproducibility check and standalone verification.
+5. Generate the complete executable inventory only from that verified Kali
+   digest.
+
+## 2026-08-03 Task 2 Development Supply-Chain Checkpoint
+
+The reproducible image, lock, SBOM, vulnerability-report, manifest, runtime
+manifest gate, and standalone verification path are implemented for disabled
+local development use.
+
+Immutable build evidence:
+
+- Final development image:
+  `xuanjipt-tools@sha256:fc075331b8fefe3b1ffc8d4fd0cf1fdd78e5b0a432b47f5979f59ebc3de5a307`.
+- Base image:
+  `debian:bookworm-slim@sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818`.
+- Debian snapshot: `20260713T000000Z`.
+- Exact direct packages: `binutils=2.40-2`,
+  `ca-certificates=20230311+deb12u1`, `file=1:5.44-3`, and
+  `nmap=7.93+dfsg1-1`.
+- The first reproducibility attempt exposed nondeterministic BuildKit
+  provenance: identical image/config manifests produced different outer index
+  digests. The build command now uses `--provenance=false`; two builds with
+  different local tags then produced the same final repository digest above.
+- The runtime remains non-root at `65532:65532`; verifier probe containers use
+  `--pull=never --network none`.
+
+Supply-chain evidence:
+
+- Docker Scout 1.24.0 generated a CycloneDX 1.5 SBOM with 162 components at
+  `knowledge_base/tools/tool-image.cdx.json`; SHA-256 is
+  `94cee91b8dacdf3261e41232d4dea897812ebf32e47aa718ef542e7e3a02cff8`.
+- Docker Scout exited 0 but twice warned that a host temporary image archive
+  could not be deleted because Windows still had it open. The workspace SBOM
+  was complete and independently hashed.
+- Grype 0.116.1 generated the bound report
+  `knowledge_base/tools/tool-image.grype.json`; SHA-256 is
+  `6c50381acb6dae4e217da52e949bd7a3b92bf0e4b364382d338d806421de8504`.
+- The report contains 633 dependency matches: 9 Critical, 29 High, 60 Medium,
+  10 Low, 509 Negligible, and 16 Unknown. These are image dependency matches,
+  not XuanJiPT source-code findings, and include duplicate CVE/package records.
+- Production approval is blocked. The manifest is approved only for disabled
+  local development, has no production signature, and reports
+  `production_approved=false`.
+
+Runtime and policy behavior:
+
+- Stage 4 now requires a repository-relative approved image manifest before
+  Docker engine verification or container creation.
+- Policy image, runtime user, required label, and enabled executable names must
+  match the manifest. A development-approved image additionally requires
+  `allow_preproduction: true`.
+- The checked-in policy carries the verified immutable development identity
+  and manifest path but keeps `container.enabled: false`, every backend
+  disabled, and every capability/tool list empty.
+
+Fresh verification:
+
+- `python -m pytest tests/execution/test_tool_image_policy.py -q` ->
+  `20 passed in 0.22s`.
+- Tool-image plus Stage 4 manifest focus -> `30 passed in 1.58s`.
+- Standalone verifier -> exit 0 with `verified=true`,
+  `production_approved=false`, 4 packages, and 3 declared executables.
+- Full regression -> `317 passed in 20.54s`.
+- `python -m compileall -q agent_core tool_library tests` -> exit 0.
+- Flow CLI and Stage 6 compatibility CLI help -> exit 0.
+- `git diff --check` -> exit 0 with line-ending conversion warnings only.
+
+Operations, signing prerequisites, rotation, and rollback are documented in
+`docs/开发文档/tool_image_operations.md`. No Task 2 commit was created.
+
+## 2026-08-03 Narrow Flow Layer Reopen Decision
+
+The user explicitly authorized reopening the sealed Flow layer only to repair
+the nondeterministic FIFO ordering exposed by the Task 1 prerequisite gate.
+The permitted scope is limited to `InputRepository.list_for_flow()` ordering
+when multiple inputs share the same `created_at` value, plus a direct
+regression test for that repository contract. No other Flow behavior or
+contract is reopened.
+
+The root cause was confirmed with 4 failures in 20 repetitions: the repository
+ordered equal timestamps by random input ID instead of `queue_sequence`. A
+direct repository regression test observed RED with IDs deliberately opposite
+to FIFO order. `list_for_flow()` now orders by `created_at`, `queue_sequence`,
+and `id`; the new test is GREEN and the original worker test passed 20 of 20
+repetitions.
+
+The Task 1 prerequisite gate is now deterministic:
+
+- focused Docker gate: `46 passed in 1.47s`;
+- full regression: `307 passed in 18.84s`;
+- `python -m compileall -q agent_core tool_library tests`: exit 0;
+- `git diff --check`: exit 0 with line-ending warnings only.
+
+## 2026-08-03 Task 13A / Task 17 Prerequisite Live Checkpoint
+
+The local immutable-image build, verification, and controlled Docker smoke
+path is now operational on the Windows development host.
+
+Environment and immutable image evidence:
+
+- Enabled the Windows WSL and VirtualMachinePlatform features, then installed
+  WSL runtime `2.7.11.0` without a user Linux distribution.
+- Started Docker Desktop `4.84.0`; Docker Engine `29.6.2` reports
+  `linux/x86_64` through the private `docker-desktop` WSL 2 distribution.
+- Installed the repository-declared Python Docker SDK `7.2.0`.
+- Built the digest-pinned, non-root image with:
+
+```text
+python scripts/manage_tool_image.py build --tag xuanjipt-tools:task17-prerequisite
+```
+
+- The build command now inspects the local tag, selects its matching
+  `RepoDigests` entry, validates the required label and non-root user, and
+  emits stable JSON. The verified local reference from this run is:
+
+```text
+xuanjipt-tools@sha256:7558e96b647c4ff46f599811fce82e28fd81cbb3ad7465894ec5d30c2d6f550e
+```
+
+- Independent `verify` reported `runtime_user=65532:65532`, required label
+  `io.xuanjipt.tool-image=true`, and `verified=true`.
+- Bare image IDs remain rejected. The runtime accepts only immutable
+  `repository@sha256:<digest>` references and never pulls implicitly.
+
+Live controlled smoke evidence:
+
+- `build_docker_operator_runtime(...)` verified the image before constructing
+  the backend.
+- One Flow sandbox was reused across artifact upload and all tool calls.
+- The sandbox used a read-only root filesystem and user `65532:65532`.
+- `file`, `strings`, and `nmap` all returned successful structured results;
+  raw stdout/stderr and Nmap XML did not enter the Atomic Action result.
+- The temporary managed container and named work volume were removed;
+  post-smoke counts were `managed_containers=0` and `managed_volumes=0`.
+
+The first smoke exposed an artifact ownership bug: Docker archive extraction
+created root-owned mode-`0600` files while tools execute as `65532:65532`.
+The archive now records the sandbox's numeric non-root UID/GID and retains
+mode `0600`. A regression test observed RED at `uid=0,gid=0` and GREEN at
+`uid=65532,gid=65532`.
+
+Fresh verification:
+
+- Tool-image, Stage 4 Docker runtime/backend, and sandbox lifecycle selection:
+  `46 passed in 1.42s`.
+- Latest full-suite rerun after the explicitly authorized FIFO repair:
+  `307 passed in 18.84s`.
+- The prior intermittent Flow FIFO failure is closed under the narrow reopen
+  decision recorded above.
+- The checked-in execution policy remains disabled with a blank image and no
+  enabled Docker capabilities.
+
+Task 17 is not complete: exact package locks, reproducible attestation/SBOM,
+signing, rotation, and production approval remain in the next plan task.
+
+## 2026-08-03 Earlier Pause Checkpoint
+
+This historical checkpoint is superseded by the live checkpoint above. Work
+had paused after consolidating the migration baseline and starting the
+Task 13A / Task 17 prerequisite slice.
+
+Completed and committed baseline:
+
+- Commit `ceebfb6` (`Reorganize runtime and migrate PentAGI tools`) contains
+  Package Reorganization Phase 1.5, Real Tool Execution Backend Phase 1, and
+  PentAGI migration Tasks 1-12.
+- Pre-commit verification was fresh:
+  - `python -m pytest -q` -> `290 passed in 19.26s`;
+  - `python -m compileall -q agent_core tool_library tests` -> exit 0;
+  - canonical Flow CLI and Stage 6 compatibility CLI help -> exit 0;
+  - `git diff --check` -> exit 0 with line-ending conversion warnings only.
+- The user-owned untracked
+  `docs/开发文档/pentagi_tool_execution_gap_report.md` was intentionally not
+  included in the commit and remains untouched.
+
+Task 13A / Task 17 prerequisite status:
+
+- TDD RED was completed with
+  `python -m pytest tests/execution/test_tool_image_policy.py tests/execution/test_stage4_docker_runtime.py -q`.
+  Collection failed for the expected reason: `tool_library.tool_image` did not
+  exist yet.
+- The official Docker Hub manifest-list digest for `debian:bookworm-slim` was
+  read from the registry and pinned as
+  `sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818`.
+- A minimal GREEN implementation draft is now present and its focused tests
+  pass:
+  - strict immutable image reference/runtime policy validation in
+    `tool_library/tool_image.py`;
+  - local Docker image digest, required-label, and non-root verification;
+  - explicit external `build`, `pull`, and `verify` commands through
+    `scripts/manage_tool_image.py`;
+  - digest-pinned, non-root definition under `docker/tools/`;
+  - runtime verification wiring in `agent_core/orchestration/stage4_runtime.py`
+    and `tool_library/backends/docker_engine.py`;
+  - default policy changed to `pull_policy: never`, blank runtime image, and no
+    enabled Docker capabilities;
+  - focused tests added/updated under `tests/execution/`.
+- Fresh verification completed after the draft:
+  - focused tool-image and Stage 4 Docker runtime suite: `18 passed in 1.57s`;
+  - full regression suite: `300 passed in 19.66s`;
+  - `python -m compileall -q agent_core tool_library tests`: exit 0;
+  - canonical Flow CLI and Stage 6 compatibility CLI help: exit 0;
+  - `git diff --check`: exit 0 with line-ending conversion warnings only.
+- Docker Desktop 4.84.0 and Docker CLI 29.6.2 were installed for local-only
+  image operation. The current Windows logon token predates membership in the
+  `docker-users` group, so daemon access remains blocked until sign-out or
+  restart refreshes the token.
+
+Important pause boundary:
+
+- No live local image build, pull, inspect, or daemon smoke has been run yet.
+- No Task 17 commit has been created.
+- Resume after Windows sign-out or restart by confirming `docker version` and
+  `docker info`, then build and verify the local-only image through the
+  explicit management command. Keep runtime capabilities disabled until the
+  resulting immutable digest is approved:
+
+```text
+python scripts/manage_tool_image.py build --tag xuanjipt-tools:local
+```
 
 ## Package Reorganization Phase 1.5
 

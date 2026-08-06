@@ -14,6 +14,7 @@ import httpx
 
 from agent_core.evidence.blob_store import EvidenceBlobStore
 from tool_library.execution_models import AtomicActionResult, ToolHealth
+from tool_library.network_policy import EgressRequest, NetworkPolicy
 
 
 class BrowserPolicyError(ValueError):
@@ -32,10 +33,12 @@ class BrowserServiceBackend:
         evidence_store: EvidenceBlobStore,
         transport: httpx.BaseTransport | None = None,
         resolver: Callable[[str], Iterable[str]] | None = None,
+        network_policy: NetworkPolicy | None = None,
     ) -> None:
         self.policy = dict(policy)
         self.evidence_store = evidence_store
         self._resolver = resolver or _system_resolver
+        self.network_policy = network_policy
         client_options: dict[str, Any] = {
             "transport": transport,
             "follow_redirects": False,
@@ -69,7 +72,7 @@ class BrowserServiceBackend:
             redirects = 0
             while True:
                 _require_authorized_root(current, context.get("authorized_scope") or ())
-                self._validate_dns(current)
+                self._authorize_egress(current, context)
                 response = self._client.get(
                     current,
                     headers={"accept": "text/html,text/plain;q=0.9", "user-agent": "XuanJiPT-Browser/1.0"},
@@ -136,6 +139,36 @@ class BrowserServiceBackend:
             raise BrowserPolicyError("browser_dns_rebinding", "DNS answer changed") from exc
         if first != second or any(not _is_public(value) for value in second_addresses):
             raise BrowserPolicyError("browser_dns_rebinding", "DNS answer changed before request")
+
+    def _authorize_egress(self, url: str, context: Mapping[str, Any]) -> None:
+        if self.network_policy is None:
+            self._validate_dns(url)
+            return
+        scope = tuple(str(value) for value in (context.get("authorized_scope") or ()))
+        if not scope:
+            scope = tuple(str(value) for value in (self.network_policy.policy.get("allowed_urls") or ()))
+        decision = self.network_policy.decide(
+            EgressRequest(
+                flow_id=str(context.get("flow_id") or ""),
+                task_id=str(context.get("task_id") or ""),
+                action_id=str(context.get("action_id") or ""),
+                backend_id=self.backend_id,
+                url=url,
+                authorized_scope=scope,
+                expected_peer=(
+                    str(context.get("peer_address") or context.get("expected_peer"))
+                    if context.get("peer_address") or context.get("expected_peer")
+                    else None
+                ),
+                proxy_url=str(self.policy.get("proxy")) if self.policy.get("proxy") else None,
+            ),
+            resolver=self._resolver,
+        )
+        if not decision.allowed:
+            raise BrowserPolicyError(
+                "browser_egress_denied",
+                f"egress denied: {decision.reason_code}",
+            )
 
     def _bounded_body(self, response: httpx.Response) -> tuple[bytes, str]:
         maximum = int(self.policy.get("max_response_bytes", 2_097_152))
@@ -256,7 +289,8 @@ def _require_authorized_root(url: str, roots: Iterable[Any]) -> None:
     target = urlsplit(url)
     for raw_root in roots:
         try:
-            root = urlsplit(str(raw_root))
+            raw = str(raw_root).strip()
+            root = urlsplit(raw if "://" in raw else f"//{raw}")
             root_port = root.port
         except ValueError:
             continue

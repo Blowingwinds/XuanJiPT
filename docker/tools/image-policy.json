@@ -1,0 +1,96 @@
+{
+  "approval": {
+    "approved_at": "2026-08-04T00:00:00Z",
+    "owner": "repository-maintainer",
+    "rotation_predecessor": "",
+    "scope": "development",
+    "signature": "",
+    "state": "approved"
+  },
+  "base_image": "kalilinux/kali-rolling@sha256:3093a0bd1f1196f4b10ab8e4a671929a6cd0153768642e6aa20dfced5e4132c5",
+  "build_definition": {
+    "path": "docker/tools/build-definition.json",
+    "sha256": "sha256:754b4941840ef3f046e065ea3bdacec9d24f07fd6a4cff8d2b0acdb773c3215e"
+  },
+  "declared_executables": [
+    {
+      "package": "file",
+      "path": "/usr/bin/file"
+    },
+    {
+      "package": "binutils",
+      "path": "/usr/bin/strings"
+    },
+    {
+      "package": "nmap",
+      "path": "/usr/bin/nmap"
+    },
+    {
+      "package": "binutils",
+      "path": "/usr/bin/objdump"
+    },
+    {
+      "package": "openssl",
+      "path": "/usr/bin/openssl"
+    },
+    {
+      "package": "binutils",
+      "path": "/usr/bin/readelf"
+    }
+  ],
+  "distribution": "kali",
+  "image": "xuanjipt-tools@sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8",
+  "lock": {
+    "path": "docker/tools/kali-tool-versions.lock",
+    "sha256": "sha256:36f1e5ce73e7f549022e62a3f186a06490d80fd45456b78f998c9fdb4900fe92"
+  },
+  "package_inventory": {
+    "package_count": 101,
+    "path": "knowledge_base/tools/tool-image.packages.json",
+    "sha256": "sha256:281fbe3e77d6c07f8b9d39164f54fe4097d0f7afd6e639dbdbfa60d6ab777362"
+  },
+  "packages": {
+    "binutils": "2.46.90.20260712-1",
+    "ca-certificates": "20260601",
+    "file": "1:5.47-4",
+    "nmap": "7.99+dfsg-1kali1",
+    "openssl": "3.6.3-1"
+  },
+  "platform": "linux/amd64",
+  "reproducibility": {
+    "path": "outputs/tool-image/kali-local-reproducibility.json",
+    "sha256": "sha256:398d9446274d9ce50f4d231b193e813ec1b488108dd8efb636395df5ccdc0e1e"
+  },
+  "required_labels": {
+    "io.xuanjipt.base-image": "kalilinux/kali-rolling@sha256:3093a0bd1f1196f4b10ab8e4a671929a6cd0153768642e6aa20dfced5e4132c5",
+    "io.xuanjipt.distribution": "kali",
+    "io.xuanjipt.kali-package-bundle-sha256": "sha256:22fde788bab3b557d4978be8e862ba057c85f57936a22833eff60302d87b7ff4",
+    "io.xuanjipt.platform": "linux/amd64",
+    "io.xuanjipt.tool-image": "true",
+    "io.xuanjipt.tool-lock-sha256": "sha256:36f1e5ce73e7f549022e62a3f186a06490d80fd45456b78f998c9fdb4900fe92"
+  },
+  "runtime": {
+    "gid": 65532,
+    "uid": 65532,
+    "user": "65532:65532"
+  },
+  "sbom": {
+    "component_count": 143,
+    "format": "CycloneDX",
+    "path": "knowledge_base/tools/tool-image.cdx.json",
+    "sha256": "sha256:8a471d54be15bea6a9b2ca4097baf84d38741fb1e9c9af52cd35befb07d93746"
+  },
+  "schema_version": "tool-image-manifest.v2",
+  "vulnerability_scan": {
+    "critical": 0,
+    "high": 1,
+    "low": 0,
+    "medium": 1,
+    "negligible": 0,
+    "path": "knowledge_base/tools/tool-image.grype.json",
+    "scanner": "grype/0.116.1",
+    "sha256": "sha256:cc0bb15ffff88be979d04f9633d635da5f0c2be83909c6ab8c3c335dd692478c",
+    "status": "completed_with_findings",
+    "unknown": 0
+  }
+}

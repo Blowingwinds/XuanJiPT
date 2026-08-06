@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from tool_library.backends.docker_backend import DockerExecutionBackend
 from tool_library.backends.docker_engine import FlowSandbox
 from tool_library.execution_models import BackendResult, InvocationSpec, ToolHealth
+from tool_library.network_policy import NetworkPolicy
 
 
 @dataclass
@@ -173,4 +174,33 @@ def test_backend_returns_unavailable_when_tool_is_missing_in_sandbox() -> None:
 
     assert result.status == "unavailable"
     assert result.error_code == "tool_not_found"
+    assert engine.executed_argv == []
+
+
+def test_network_egress_is_denied_before_sandbox_creation() -> None:
+    engine = FakeDockerEngine()
+    backend = DockerExecutionBackend(
+        engine=engine,
+        image="xuanji-tools@sha256:test",
+        allowed_executables={"nmap"},
+        network_policy=NetworkPolicy(
+            {
+                "allowed_schemes": ["tcp"],
+                "allow_private_addresses": ["192.168.240.128"],
+                "allowed_urls": ["tcp://192.168.240.128/"],
+            }
+        ),
+        require_network_policy=True,
+    )
+
+    result = backend.execute(
+        _invocation(
+            authorized_scope=("192.168.240.128",),
+            egress_targets=("192.168.240.129",),
+        )
+    )
+
+    assert result.status == "rejected"
+    assert result.error_code == "egress_denied"
+    assert engine.ensure_calls == []
     assert engine.executed_argv == []

@@ -97,6 +97,7 @@ class PersistedJobBackend:
             backend_trace={
                 "backend_id": self.backend_id,
                 "job_id": job.job_id,
+                "tool_call_id": job.job_id,
                 "flow_id": job.flow_id,
                 "status": job.status.value,
             },

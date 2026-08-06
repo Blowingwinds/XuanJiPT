@@ -27,209 +27,211 @@
 
   <rect x="0" y="0" width="1680" height="1240" fill="#ffffff"/>
   <text x="60" y="62" class="title">玄机 XuanJiPT 当前模块图</text>
-  <text x="60" y="92" class="subtitle">展示当前已实现的模块边界与依赖关系：绿色为 Agent 包装层，橙色为调度/门控，紫色为黑板状态，红色为执行运行时。</text>
+  <text x="60" y="92" class="subtitle">截至 2026-08-05：按领域包展示持久化 Flow、Stage 6、治理、黑板、执行、工具后端、证据报告与 Kali 供应链的实际边界。</text>
 
-  <rect x="50" y="125" width="485" height="255" class="band"/>
-  <text x="78" y="157" class="section">入口与第一阶段规划</text>
+  <rect x="50" y="125" width="500" height="260" class="band"/>
+  <text x="78" y="157" class="section">应用入口与持久化 Flow</text>
 
-  <rect x="90" y="185" width="180" height="62" class="entry"/>
-  <text x="108" y="211" class="box-title">agent_core/app.py</text>
-  <text x="108" y="232" class="text">命令行入口</text>
+  <rect x="90" y="185" width="195" height="68" class="entry"/>
+  <text x="108" y="211" class="box-title">agent_core/flow/cli.py</text>
+  <text x="108" y="232" class="text">create / input / approve</text>
 
-  <rect x="320" y="185" width="180" height="62" class="entry"/>
-  <text x="338" y="211" class="box-title">mvp_runner.py</text>
-  <text x="338" y="232" class="text">本地 smoke 运行入口</text>
+  <rect x="325" y="185" width="185" height="68" class="entry"/>
+  <text x="343" y="211" class="box-title">flow/service.py</text>
+  <text x="343" y="232" class="text">应用用例、范围与审批命令</text>
 
-  <rect x="90" y="285" width="180" height="62" class="agent"/>
-  <text x="108" y="311" class="box-title">chat.py</text>
-  <text x="108" y="332" class="text">Agent API 聊天边界</text>
+  <rect x="90" y="285" width="195" height="68" class="memory"/>
+  <text x="108" y="311" class="box-title">flow/store.py</text>
+  <text x="108" y="332" class="text">models.py · SQLite 持久化</text>
 
-  <rect x="320" y="285" width="180" height="62" class="agent"/>
-  <text x="338" y="311" class="box-title">langgraph_runtime.py</text>
-  <text x="338" y="332" class="text">状态管线，未依赖外部 LangGraph</text>
+  <rect x="325" y="285" width="185" height="68" class="guard"/>
+  <text x="343" y="311" class="box-title">worker.py + recovery.py</text>
+  <text x="343" y="332" class="text">CAS 租约、FIFO、停止与恢复</text>
 
-  <path d="M 270 216 L 320 216" class="arrow"/>
-  <path d="M 410 247 L 410 285" class="thin"/>
+  <path d="M 285 219 L 325 219" class="arrow"/>
+  <path d="M 418 253 L 418 285" class="arrow"/>
+  <path d="M 325 319 L 285 319" class="thin"/>
 
-  <rect x="590" y="125" width="500" height="255" class="band"/>
-  <text x="618" y="157" class="section">PTT-DAG 规划与校验</text>
+  <rect x="590" y="125" width="500" height="260" class="band"/>
+  <text x="618" y="157" class="section">统一编排与智能体</text>
 
-  <rect x="630" y="185" width="190" height="62" class="entry"/>
-  <text x="648" y="211" class="box-title">dag_builder/planner.py</text>
-  <text x="648" y="232" class="text">路线到 PTT-DAG</text>
+  <rect x="630" y="185" width="420" height="68" class="agent"/>
+  <text x="648" y="211" class="box-title">orchestration/stage6_runtime.py</text>
+  <text x="648" y="232" class="text">LangGraph：planning -> execute -> evidence -> memory -> report</text>
 
-  <rect x="860" y="185" width="190" height="62" class="entry"/>
-  <text x="878" y="211" class="box-title">route_selector.py</text>
-  <text x="878" y="232" class="text">路线选择</text>
+  <rect x="630" y="285" width="195" height="68" class="guard"/>
+  <text x="648" y="311" class="box-title">stage2 / stage3 runtime</text>
+  <text x="648" y="332" class="text">DAG 接收、多 tick 与审批恢复</text>
 
-  <rect x="630" y="285" width="190" height="62" class="guard"/>
-  <text x="648" y="311" class="box-title">stage2_contract.py</text>
-  <text x="648" y="332" class="text">接收 Agent ptt_plan</text>
+  <rect x="865" y="285" width="185" height="68" class="agent"/>
+  <text x="883" y="311" class="box-title">agent_core/agents/</text>
+  <text x="883" y="332" class="text">Intent、Plan、Arbiter、Replan 等</text>
 
-  <rect x="860" y="285" width="190" height="62" class="guard"/>
-  <text x="878" y="311" class="box-title">reviewers/dag_validator.py</text>
-  <text x="878" y="332" class="text">模板与策略校验</text>
+  <path d="M 550 219 L 630 219" class="arrow"/>
+  <path d="M 840 253 L 840 272 L 728 272 L 728 285" class="arrow"/>
+  <path d="M 825 319 L 865 319" class="arrow"/>
 
-  <path d="M 820 216 L 860 216" class="thin"/>
-  <path d="M 820 316 L 860 316" class="arrow"/>
-  <path d="M 500 316 L 630 316" class="arrow"/>
+  <rect x="1130" y="125" width="500" height="260" class="band"/>
+  <text x="1158" y="157" class="section">规划、校验与知识库</text>
 
-  <rect x="1145" y="125" width="485" height="255" class="band"/>
-  <text x="1173" y="157" class="section">知识库与策略</text>
+  <rect x="1170" y="185" width="195" height="68" class="entry"/>
+  <text x="1188" y="211" class="box-title">dag_builder/</text>
+  <text x="1188" y="232" class="text">Planner、RouteSelector、PTT-DAG</text>
 
-  <rect x="1185" y="185" width="190" height="62" class="kb"/>
-  <text x="1203" y="211" class="box-title">routes/*.yaml</text>
-  <text x="1203" y="232" class="text">路线模板</text>
+  <rect x="1405" y="185" width="185" height="68" class="guard"/>
+  <text x="1423" y="211" class="box-title">reviewers/</text>
+  <text x="1423" y="232" class="text">DAG 与 Operator 校验</text>
 
-  <rect x="1410" y="185" width="180" height="62" class="kb"/>
-  <text x="1428" y="211" class="box-title">techniques/*.yaml</text>
-  <text x="1428" y="232" class="text">技术到算子映射</text>
+  <rect x="1170" y="285" width="420" height="68" class="kb"/>
+  <text x="1188" y="311" class="box-title">knowledge_base/</text>
+  <text x="1188" y="332" class="text">routes / techniques / operators / policies / tools / schemas / image evidence</text>
 
-  <rect x="1185" y="285" width="190" height="62" class="kb"/>
-  <text x="1203" y="311" class="box-title">operators/*.yaml</text>
-  <text x="1203" y="332" class="text">算子模板、工作流、原子动作</text>
-
-  <rect x="1410" y="285" width="180" height="62" class="kb"/>
-  <text x="1428" y="311" class="box-title">policies/*.yaml</text>
-  <text x="1428" y="332" class="text">安全、审批、校验策略</text>
-
-  <path d="M 1090 316 L 1185 316" class="dashed"/>
+  <path d="M 1050 219 L 1170 219" class="arrow"/>
+  <path d="M 1365 219 L 1405 219" class="arrow"/>
+  <path d="M 1498 253 L 1498 285" class="dashed"/>
 
   <rect x="50" y="425" width="760" height="345" class="band"/>
-  <text x="78" y="457" class="section">第二阶段编排、调度与智能体</text>
+  <text x="78" y="457" class="section">治理、黑板与持久状态</text>
 
-  <rect x="90" y="485" width="205" height="68" class="entry"/>
-  <text x="108" y="512" class="box-title">stage2_runtime_loop.py</text>
-  <text x="108" y="533" class="text">多 tick 运行主循环</text>
+  <rect x="90" y="485" width="205" height="70" class="guard"/>
+  <text x="108" y="512" class="box-title">governance/approval.py</text>
+  <text x="108" y="533" class="text">typed HITL 与 truth_version</text>
 
-  <rect x="340" y="485" width="205" height="68" class="guard"/>
-  <text x="358" y="512" class="box-title">agent_scheduler.py</text>
-  <text x="358" y="533" class="text">AgentScheduleStep 顺序编排</text>
+  <rect x="340" y="485" width="205" height="70" class="guard"/>
+  <text x="358" y="512" class="box-title">leases.py + sqlite_leases.py</text>
+  <text x="358" y="533" class="text">资源冲突、过期、fencing</text>
 
-  <rect x="590" y="485" width="180" height="68" class="guard"/>
-  <text x="608" y="512" class="box-title">scheduler.py</text>
-  <text x="608" y="533" class="text">依赖释放与 ready 选择</text>
+  <rect x="590" y="485" width="180" height="70" class="guard"/>
+  <text x="608" y="512" class="box-title">policy.py</text>
+  <text x="608" y="533" class="text">范围、风险与执行策略</text>
 
-  <rect x="90" y="600" width="205" height="68" class="guard"/>
-  <text x="108" y="627" class="box-title">execution_gate.py</text>
-  <text x="108" y="648" class="text">MVP 安全门控</text>
+  <rect x="90" y="605" width="205" height="70" class="memory"/>
+  <text x="108" y="632" class="box-title">blackboard/delta.py</text>
+  <text x="108" y="653" class="text">规范化执行增量</text>
 
-  <rect x="340" y="600" width="205" height="68" class="agent"/>
-  <text x="358" y="627" class="box-title">agents/recon_agent.py</text>
-  <text x="358" y="648" class="text">安全侦察智能体包装</text>
+  <rect x="340" y="605" width="205" height="70" class="memory"/>
+  <text x="358" y="632" class="box-title">target.py + summary.py</text>
+  <text x="358" y="653" class="text">短期事实与受控 LLM 摘要</text>
 
-  <rect x="590" y="600" width="180" height="68" class="agent"/>
-  <text x="608" y="627" class="box-title">agents/replan_agent.py</text>
-  <text x="608" y="648" class="text">DAGPatchProposal 路径</text>
+  <rect x="590" y="605" width="180" height="70" class="graph"/>
+  <text x="608" y="632" class="box-title">graph_commit.py</text>
+  <text x="608" y="653" class="text">验证后提交图存储</text>
 
-  <rect x="215" y="705" width="205" height="40" class="agent"/>
-  <text x="233" y="731" class="box-title">IntentAgent / PlanAgent</text>
+  <rect x="215" y="710" width="380" height="40" class="graph"/>
+  <text x="233" y="736" class="box-title">EnvironmentGraphStore / Neo4j 适配边界</text>
 
-  <rect x="465" y="705" width="205" height="40" class="agent"/>
-  <text x="483" y="731" class="box-title">ExecutionAgent 兼容层</text>
+  <path d="M 295 520 L 340 520" class="arrow"/>
+  <path d="M 545 520 L 590 520" class="arrow"/>
+  <path d="M 192 555 L 192 605" class="thin"/>
+  <path d="M 295 640 L 340 640" class="arrow"/>
+  <path d="M 545 640 L 590 640" class="arrow"/>
+  <path d="M 680 675 L 680 730 L 595 730" class="thin"/>
 
-  <path d="M 295 519 L 340 519" class="arrow"/>
-  <path d="M 545 519 L 590 519" class="arrow"/>
-  <path d="M 430 553 L 430 600" class="thin"/>
-  <path d="M 295 634 L 340 634" class="arrow"/>
-  <path d="M 545 634 L 590 634" class="arrow"/>
+  <rect x="850" y="425" width="780" height="345" class="band"/>
+  <text x="878" y="457" class="section">执行核心、适配器与后端路由</text>
 
-  <rect x="860" y="425" width="770" height="345" class="band"/>
-  <text x="888" y="457" class="section">执行运行时与受控工具边界</text>
+  <rect x="890" y="485" width="205" height="70" class="runtime"/>
+  <text x="908" y="512" class="box-title">operator_runtime.py</text>
+  <text x="908" y="533" class="text">Operator 工作流与必需输出</text>
 
-  <rect x="900" y="485" width="210" height="68" class="runtime"/>
-  <text x="918" y="512" class="box-title">action_executor.py</text>
-  <text x="918" y="533" class="text">ready Action 执行边界</text>
+  <rect x="1140" y="485" width="205" height="70" class="runtime"/>
+  <text x="1158" y="512" class="box-title">backend_atomic_runner.py</text>
+  <text x="1158" y="533" class="text">Adapter 调用、证据与结果归一</text>
 
-  <rect x="1160" y="485" width="210" height="68" class="runtime"/>
-  <text x="1178" y="512" class="box-title">operator_runtime.py</text>
-  <text x="1178" y="533" class="text">工作流驱动算子</text>
+  <rect x="1390" y="485" width="200" height="70" class="guard"/>
+  <text x="1408" y="512" class="box-title">gate + instantiation</text>
+  <text x="1408" y="533" class="text">门控、输入绑定、Action 状态</text>
 
-  <rect x="1420" y="485" width="170" height="68" class="runtime"/>
-  <text x="1438" y="512" class="box-title">operator_library.py</text>
-  <text x="1438" y="533" class="text">元数据加载器</text>
+  <rect x="890" y="605" width="205" height="70" class="runtime"/>
+  <text x="908" y="632" class="box-title">atomic_adapter.py</text>
+  <text x="908" y="653" class="text">固定 InvocationSpec 注册表</text>
 
-  <rect x="900" y="600" width="210" height="68" class="runtime"/>
-  <text x="918" y="627" class="box-title">operator_instantiation.py</text>
-  <text x="918" y="648" class="text">算子输入绑定器</text>
+  <rect x="1140" y="605" width="205" height="70" class="runtime"/>
+  <text x="1158" y="632" class="box-title">backend_router.py + catalog</text>
+  <text x="1158" y="653" class="text">能力、部署策略与 backend 选择</text>
 
-  <rect x="1160" y="600" width="210" height="68" class="runtime"/>
-  <text x="1178" y="627" class="box-title">local_atomic_runner.py</text>
-  <text x="1178" y="648" class="text">仅安全本地读取</text>
+  <rect x="1390" y="605" width="200" height="70" class="runtime"/>
+  <text x="1408" y="632" class="box-title">execution/jobs + sandbox</text>
+  <text x="1408" y="653" class="text">持久任务、心跳、取消与清理</text>
 
-  <rect x="1420" y="600" width="170" height="68" class="runtime"/>
-  <text x="1438" y="627" class="box-title">recon_probe_runner.py</text>
-  <text x="1438" y="648" class="text">mock 侦察探针</text>
+  <rect x="910" y="698" width="600" height="58" class="runtime"/>
+  <text x="928" y="721" class="box-title">adapters/: file / strings / nmap / openssl / readelf / objdump</text>
+  <text x="928" y="742" class="text">browser / search / memory / scoped file / command recipe（默认策略关闭）</text>
 
-  <rect x="1030" y="705" width="300" height="40" class="runtime"/>
-  <text x="1048" y="731" class="box-title">受控 mock 漏洞利用验证路径</text>
+  <path d="M 1095 520 L 1140 520" class="arrow"/>
+  <path d="M 1345 520 L 1390 520" class="thin"/>
+  <path d="M 1242 555 L 1242 605" class="arrow"/>
+  <path d="M 1140 640 L 1095 640" class="arrow"/>
+  <path d="M 1345 640 L 1390 640" class="thin"/>
+  <path d="M 1242 675 L 1242 698" class="arrow"/>
+  <path d="M 810 640 L 890 640" class="arrow"/>
 
-  <path d="M 770 634 L 900 519" class="arrow"/>
-  <path d="M 1110 519 L 1160 519" class="arrow"/>
-  <path d="M 1370 519 L 1420 519" class="thin"/>
-  <path d="M 1265 553 L 1265 600" class="arrow"/>
-  <path d="M 1110 634 L 1160 634" class="thin"/>
-  <path d="M 1370 634 L 1420 634" class="thin"/>
-  <path d="M 1030 705 C 940 690 920 610 900 553" class="thin"/>
+  <rect x="50" y="815" width="500" height="325" class="band"/>
+  <text x="78" y="847" class="section">证据、记忆与报告</text>
 
-  <rect x="50" y="815" width="760" height="300" class="band"/>
-  <text x="78" y="847" class="section">黑板、图记忆与图查询上下文</text>
+  <rect x="90" y="885" width="195" height="72" class="runtime"/>
+  <text x="108" y="912" class="box-title">blob_store.py</text>
+  <text x="108" y="933" class="text">加密 blob、哈希与授权读取</text>
 
-  <rect x="90" y="885" width="205" height="68" class="memory"/>
-  <text x="108" y="912" class="box-title">target_blackboard.py</text>
-  <text x="108" y="933" class="text">短期事实与 truth_version</text>
+  <rect x="325" y="885" width="185" height="72" class="kb"/>
+  <text x="343" y="912" class="box-title">records.py + redaction.py</text>
+  <text x="343" y="933" class="text">引用记录与敏感字段脱敏</text>
 
-  <rect x="340" y="885" width="205" height="68" class="memory"/>
-  <text x="358" y="912" class="box-title">blackboard_delta.py</text>
-  <text x="358" y="933" class="text">事实、发现、增量合并</text>
+  <rect x="90" y="1005" width="195" height="72" class="memory"/>
+  <text x="108" y="1032" class="box-title">flow/memory.py</text>
+  <text x="108" y="1053" class="text">跨 Task 已验证事实快照</text>
 
-  <rect x="590" y="885" width="180" height="68" class="graph"/>
-  <text x="608" y="912" class="box-title">graph_commit.py</text>
-  <text x="608" y="933" class="text">已验证增量提交</text>
+  <rect x="325" y="1005" width="185" height="72" class="output"/>
+  <text x="343" y="1032" class="box-title">reporting/</text>
+  <text x="343" y="1053" class="text">ReportAgent、JSON/MD/PDF</text>
 
-  <rect x="90" y="1000" width="205" height="68" class="graph"/>
-  <text x="108" y="1027" class="box-title">environment_graph.py</text>
-  <text x="108" y="1048" class="text">内存图存储</text>
+  <path d="M 285 921 L 325 921" class="arrow"/>
+  <path d="M 418 957 L 418 1005" class="arrow"/>
+  <path d="M 325 1041 L 285 1041" class="thin"/>
 
-  <rect x="340" y="1000" width="205" height="68" class="graph"/>
-  <text x="358" y="1027" class="box-title">neo4j_environment_graph.py</text>
-  <text x="358" y="1048" class="text">Neo4j 适配边界</text>
+  <rect x="590" y="815" width="640" height="325" class="band"/>
+  <text x="618" y="847" class="section">执行后端与 Kali 工具镜像供应链</text>
 
-  <rect x="590" y="1000" width="180" height="68" class="graph"/>
-  <text x="608" y="1027" class="box-title">graph_context_resolver.py</text>
-  <text x="608" y="1048" class="text">仅模板化图查询</text>
+  <rect x="630" y="885" width="170" height="72" class="runtime"/>
+  <text x="648" y="912" class="box-title">LocalProcess</text>
+  <text x="648" y="933" class="text">白名单进程与便携分析</text>
 
-  <path d="M 295 919 L 340 919" class="arrow"/>
-  <path d="M 545 919 L 590 919" class="thin"/>
-  <path d="M 295 1034 L 340 1034" class="thin"/>
-  <path d="M 545 1034 L 590 1034" class="thin"/>
-  <path d="M 1005 668 C 900 760 780 870 770 919" class="dashed"/>
+  <rect x="825" y="885" width="170" height="72" class="runtime"/>
+  <text x="843" y="912" class="box-title">Docker backend</text>
+  <text x="843" y="933" class="text">每 Flow 沙箱与 artifact</text>
 
-  <rect x="860" y="815" width="770" height="300" class="band"/>
-  <text x="888" y="847" class="section">输出、测试、兼容层与未完成平台能力</text>
+  <rect x="1020" y="885" width="170" height="72" class="runtime"/>
+  <text x="1038" y="912" class="box-title">Service / Job backend</text>
+  <text x="1038" y="933" class="text">浏览器、搜索、记忆与任务</text>
 
-  <rect x="900" y="885" width="210" height="68" class="output"/>
-  <text x="918" y="912" class="box-title">outputs/mvp/*.json</text>
-  <text x="918" y="933" class="text">运行结果产物</text>
+  <rect x="630" y="1005" width="260" height="82" class="kb"/>
+  <text x="648" y="1032" class="box-title">docker/tools/ + scripts/</text>
+  <text x="648" y="1053" class="text">离线 bundle、构建、inventory、验证</text>
+  <text x="648" y="1073" class="text">镜像不可变、非 root、无隐式 pull</text>
 
-  <rect x="1160" y="885" width="210" height="68" class="output"/>
-  <text x="1178" y="912" class="box-title">tests/test_*runtime*.py</text>
-  <text x="1178" y="933" class="text">运行时回归测试</text>
+  <rect x="930" y="1005" width="260" height="82" class="kb"/>
+  <text x="948" y="1032" class="box-title">image-policy + SBOM + Grype</text>
+  <text x="948" y="1053" class="text">包清单、可执行清单与证据绑定</text>
+  <text x="948" y="1073" class="text">当前为 development-only 镜像</text>
 
-  <rect x="1420" y="885" width="170" height="68" class="output"/>
-  <text x="1438" y="912" class="box-title">PROGRESS.md</text>
-  <text x="1438" y="933" class="text">架构进度记录</text>
+  <path d="M 715 957 L 715 1005" class="thin"/>
+  <path d="M 910 957 L 910 980 L 1060 980 L 1060 1005" class="arrow"/>
+  <path d="M 995 921 L 1020 921" class="thin"/>
 
-  <rect x="900" y="1000" width="210" height="68" class="entry"/>
-  <text x="918" y="1027" class="box-title">ptt_orchestrator/*</text>
-  <text x="918" y="1048" class="text">旧导入路径兼容层</text>
+  <rect x="1270" y="815" width="360" height="325" class="band"/>
+  <text x="1298" y="847" class="section">兼容边界与未完成能力</text>
 
-  <rect x="1160" y="1000" width="430" height="68" class="future"/>
-  <text x="1178" y="1027" class="box-title">尚未完成：LangGraph、LeaseManager、ArbiterAgent、HITL UI</text>
-  <text x="1178" y="1048" class="text">当前实现是顺序 MVP 编排，不是完整并发多智能体仲裁</text>
+  <rect x="1310" y="885" width="280" height="76" class="output"/>
+  <text x="1328" y="912" class="box-title">兼容 Facade / Legacy CLI</text>
+  <text x="1328" y="933" class="text">flat agent_core、stage6_cli、ptt_orchestrator</text>
 
-  <path d="M 770 519 C 825 560 850 850 900 919" class="thin"/>
-  <path d="M 1110 919 L 1160 919" class="thin"/>
-  <path d="M 1370 919 L 1420 919" class="thin"/>
-  <path d="M 1110 1034 L 1160 1034" class="thin"/>
+  <rect x="1310" y="1005" width="280" height="100" class="future"/>
+  <text x="1328" y="1032" class="box-title">默认关闭 / 后续生产门槛</text>
+  <text x="1328" y="1053" class="text">高风险隔离任务、Secrets/Egress</text>
+  <text x="1328" y="1073" class="text">工具审计流、故障注入、签名与分批启用</text>
+  <text x="1328" y="1093" class="text">raw terminal 永久禁止</text>
+
+  <path d="M 1190 1046 L 1310 1055" class="dashed"/>
+
+  <text x="60" y="1192" class="text">主依赖方向：Flow / Orchestration / Agents -> Governance + Blackboard + Execution -> tool_library；Evidence、Job、Memory 以 typed contract 贯穿运行时。</text>
 </svg>

@@ -18,9 +18,11 @@ from ..agent_scheduler import (
     run_agent_schedule,
 )
 from ..agents import ApprovalAgent, ArbiterAgent, LeasedExecutionAgent, ReplanAgent
+from ..agents.replan_agent import supported_tool_ids_from_runtime
 from ..agents.evidence_agent import EvidenceAgent
 from ..execution.execution_gate import MinimalExecutionGate, apply_execution_gate
 from ..flow.events import RuntimeEventSink
+from ..flow.input import ScopePolicy
 from ..flow.memory import FlowMemoryExporter
 from ..flow.observers import (
     OrchestrationEventProjector,
@@ -79,6 +81,10 @@ class Stage6GraphState(TypedDict, total=False):
     report: str
     final_response: str
     native_tool_events: list[dict[str, Any]]
+
+
+class ScopeExpansionError(ValueError):
+    """Raised when a planner emits an Action outside the persisted Flow scope."""
 
 
 class Stage6Runtime:
@@ -413,11 +419,40 @@ def _planner_node(
     planner: Callable[[dict[str, Any]], dict[str, Any]],
 ) -> dict[str, Any]:
     plan = planner(deepcopy(dict(state.get("request") or {})))
+    _validate_stage1_plan_scope(plan, tuple(state.get("authorized_scope") or ()))
     return {
         "stage1_plan": plan,
         "stage6_status": "plan_ready",
         "node_trace": _trace(state, "planner"),
     }
+
+
+def _validate_stage1_plan_scope(
+    plan: dict[str, Any],
+    authorized_scope: tuple[str, ...],
+) -> None:
+    policy = ScopePolicy()
+    for tactic in (plan.get("ptt_tree") or {}).get("tactics", ()):
+        for technique in tactic.get("techniques", ()):
+            for action in technique.get("actions", ()):
+                action_id = str(action.get("action_id") or "unknown-action")
+                values: list[tuple[str, str]] = []
+                for field in ("target", "host", "url"):
+                    value = action.get(field)
+                    if isinstance(value, str) and value.strip():
+                        values.append((field, value))
+                parameters = action.get("parameters")
+                if isinstance(parameters, dict):
+                    for field in ("target", "host", "url"):
+                        value = parameters.get(field)
+                        if isinstance(value, str) and value.strip():
+                            values.append((f"parameters.{field}", value))
+                for field, value in values:
+                    if not policy.contains(value, authorized_scope):
+                        raise ScopeExpansionError(
+                            f"planned Action {action_id} {field} {value!r} "
+                            "is outside authorized scope"
+                        )
 
 
 def _reviewer_node(
@@ -601,7 +636,11 @@ def _memory_node(
 
 
 def _report_node(state: Stage6GraphState) -> dict[str, Any]:
-    stage3_state = ReportAgent().run(deepcopy(state.get("stage3_state") or {}))
+    stage3_state = deepcopy(state.get("stage3_state") or {})
+    # Report assembly needs the persisted structured request for goal/scope;
+    # raw input and raw tool streams remain outside the report context.
+    stage3_state["request"] = deepcopy(state.get("request") or {})
+    stage3_state = ReportAgent().run(stage3_state)
     report_data = deepcopy(stage3_state.get("report_data") or {})
     memory = deepcopy(state.get("memory_snapshot") or {})
     report_data["flow_memory"] = {
@@ -745,6 +784,7 @@ def _resume_stage3_state(
         manager,
         operator_runtime=operator_runtime,
     )
+    supported_tool_ids = supported_tool_ids_from_runtime(operator_runtime)
     gate = MinimalExecutionGate()
     ticks: list[dict[str, Any]] = []
     stop_reason = "max_ticks_reached"
@@ -775,7 +815,12 @@ def _resume_stage3_state(
             state = execution_agent.run(state)
         state = run_agent_schedule(
             state,
-            [AgentScheduleStep(name="ReplanAgent", agent=ReplanAgent())],
+            [
+                AgentScheduleStep(
+                    name="ReplanAgent",
+                    agent=ReplanAgent(supported_tool_ids=supported_tool_ids),
+                )
+            ],
         )
 
         ticks.append(

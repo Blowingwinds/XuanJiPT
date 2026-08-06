@@ -1,0 +1,24 @@
+{
+  "base_image": "kalilinux/kali-rolling@sha256:3093a0bd1f1196f4b10ab8e4a671929a6cd0153768642e6aa20dfced5e4132c5",
+  "distribution": "kali",
+  "installed_packages": {
+    "path": "docker/tools/kali-package-bundle/installed-packages.tsv",
+    "sha256": "sha256:5e1d2eb7d06f0944f1e2c51ac3fc1c7f6698c569b4147dce866d697d6dc77a35"
+  },
+  "packages": {
+    "binutils": "2.46.90.20260712-1",
+    "ca-certificates": "20260601",
+    "file": "1:5.47-4",
+    "nmap": "7.99+dfsg-1kali1",
+    "openssl": "3.6.3-1"
+  },
+  "platform": "linux/amd64",
+  "repository": {
+    "bundle_sha256": "sha256:22fde788bab3b557d4978be8e862ba057c85f57936a22833eff60302d87b7ff4",
+    "mode": "local_bundle",
+    "path": "docker/tools/kali-package-bundle",
+    "suite": "kali-rolling"
+  },
+  "runtime_user": "65532:65532",
+  "schema_version": "tool-versions.v2"
+}

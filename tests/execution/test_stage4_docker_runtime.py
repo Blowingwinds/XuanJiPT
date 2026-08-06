@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from agent_core.agents.leased_execution_agent import LeasedExecutionAgent
 from agent_core.flow_cli import build_flow_application
 from agent_core.lease_manager import InMemoryLeaseManager
@@ -23,12 +25,27 @@ NMAP_XML = b"""<?xml version="1.0"?>
   </port>
 </ports></host></nmaprun>
 """
+PINNED_IMAGE = (
+    "xuanjipt-tools@sha256:"
+    "0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8"
+)
+REQUIRED_IMAGE_LABEL = "io.xuanjipt.tool-image=true"
 
 
 class FakeDockerEngine:
     def __init__(self) -> None:
+        self.user = "65532:65532"
         self.specs = []
         self.ensure_calls = []
+        self.verify_calls = []
+
+    def verify_image(self, image, *, required_label, require_non_root):
+        self.verify_calls.append((image, required_label, require_non_root))
+        return {
+            "image": image,
+            "required_label": required_label,
+            "require_non_root": require_non_root,
+        }
 
     def ensure_flow_sandbox(self, flow_id, *, image, profile):
         self.ensure_calls.append((flow_id, image, profile))
@@ -73,7 +90,11 @@ class RecordingEvidenceStore:
 def _policy(**container_overrides):
     container = {
         "enabled": True,
-        "image": "xuanji-tools@sha256:test",
+        "image": PINNED_IMAGE,
+        "image_manifest": "docker/tools/image-policy.json",
+        "pull_policy": "never",
+        "required_image_label": REQUIRED_IMAGE_LABEL,
+        "require_non_root": True,
         "enabled_tools": ["nmap"],
         "sandbox_profile": "network_read",
         "network_mode": "bridge",
@@ -224,6 +245,32 @@ def test_docker_runtime_rejects_unregistered_enabled_tool() -> None:
         raise AssertionError("unsupported Docker tool was accepted")
 
 
+def test_docker_runtime_verifies_local_immutable_image_before_use() -> None:
+    engine = FakeDockerEngine()
+
+    build_docker_operator_runtime(engine=engine, execution_policy=_policy())
+
+    assert engine.verify_calls == [
+        (PINNED_IMAGE, REQUIRED_IMAGE_LABEL, True)
+    ]
+
+
+def test_docker_runtime_requires_an_approved_manifest() -> None:
+    with pytest.raises(ValueError, match="image_manifest"):
+        build_docker_operator_runtime(
+            engine=FakeDockerEngine(),
+            execution_policy=_policy(image_manifest=""),
+        )
+
+    policy = _policy()
+    policy["capability_routing"]["allow_preproduction"] = False
+    with pytest.raises(ValueError, match="preproduction"):
+        build_docker_operator_runtime(
+            engine=FakeDockerEngine(),
+            execution_policy=policy,
+        )
+
+
 def test_default_policy_does_not_construct_docker_backend() -> None:
     runtime = build_policy_controlled_operator_runtime()
 
@@ -317,5 +364,24 @@ def test_flow_application_wires_durable_action_leases(tmp_path) -> None:
         )
         assert application.worker.execution_jobs is application.execution_jobs
         assert application.recovery.execution_jobs is application.execution_jobs
+    finally:
+        application.close()
+
+
+def test_flow_application_wires_docker_sandbox_lifecycle(tmp_path) -> None:
+    engine = FakeDockerEngine()
+
+    application = build_flow_application(
+        tmp_path / "flow.sqlite",
+        analyzer=object(),
+        execution_policy=_policy(timeout_seconds=150),
+        docker_engine=engine,
+    )
+    try:
+        sandboxes = application.worker.sandbox_service
+        assert sandboxes is not None
+        assert application.service.sandbox_service is sandboxes
+        assert application.recovery.sandbox_service is sandboxes
+        assert sandboxes.engine is engine
     finally:
         application.close()

@@ -210,6 +210,36 @@ tools:
     operator_ids: [recon.nmap_port_scan]
     evidence_mode: evidence_blob
     production_enabled: false
+  - tool_id: openssl
+    source_kind: kali_image_binary
+    disposition: controlled_adapter
+    backend_kind: docker_flow
+    risk_level: low
+    approval_class: conditional
+    scope_kind: authorized_scope
+    operator_ids: [tls.openssl_probe]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: readelf
+    source_kind: kali_image_binary
+    disposition: controlled_adapter
+    backend_kind: docker_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: authorized_scope
+    operator_ids: [binary.readelf_headers]
+    evidence_mode: evidence_blob
+    production_enabled: false
+  - tool_id: objdump
+    source_kind: kali_image_binary
+    disposition: controlled_adapter
+    backend_kind: docker_flow
+    risk_level: low
+    approval_class: none
+    scope_kind: authorized_scope
+    operator_ids: [binary.objdump_symbols]
+    evidence_mode: evidence_blob
+    production_enabled: false
   - tool_id: browser
     source_kind: pentagi_registry_tool
     disposition: controlled_adapter

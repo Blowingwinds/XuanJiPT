@@ -80,16 +80,75 @@ Implemented:
 - Semantic-first mock execution for registered safe MVP capabilities, with
   legacy mock fallback for unsupported Actions.
 
-Current test status:
+Current test status (2026-08-06):
 
 ```text
-python -m pytest -q
-290 passed
+Latest complete non-live suite: 481 passed, 7 skipped
+Image verification: verified=true, production_approved=false
+Managed Docker residue after local checks: 0 containers, 0 volumes
 ```
 
-This is the current package-reorganization and PentAGI Tasks 1-12 regression
-suite. The implementation boundary and remaining Tasks 13-18 are tracked in
-`docs/superpowers/plans/2026-07-31-pentagi-full-tool-migration-roadmap.md`.
+The low-risk Docker acceptance now covers `file`, `strings`, `readelf`,
+`objdump`, `openssl`, the single-host Nmap Flow, and the deterministic Wave 2
+replan. The local-fake failure matrix covers ten recovery plans and leaves no
+managed Docker residue. Repository-scoped local image cleanup is implemented
+with a dry-run default; host BuildKit cache maintenance remains outside the
+repository command. Browser, Search, and Provider remain fixture-only, and the
+checked-in default execution and egress policies remain disabled. The real
+natural-language CLI acceptance has now completed for the exact test-only
+target `192.168.240.128`; Browser/Search/Provider remain fixture-only and no
+high-risk capability is enabled.
+
+The implementation boundary and remaining Tasks 13-18 are tracked in
+`docs/superpowers/plans/2026-07-31-pentagi-full-tool-migration-roadmap.md`. The
+final preproduction handoff is
+`docs/开发文档/tool_migration_acceptance_matrix.md` and its YAML source.
+
+The first complete controlled Agent-to-Docker Flow was live-tested against the
+explicitly owned single host `192.168.240.128`. The test-only invocation keeps
+the checked-in default policy disabled and selects the minimal real Nmap plan:
+
+```text
+$env:XUANJIPT_DOCKER_LIVE_TARGET=192.168.240.128
+$env:XUANJIPT_DOCKER_LIVE_ACK=192.168.240.128
+python -m pytest tests/live/test_agent_planning_flow.py -m docker_live -q -s
+```
+
+For the durable CLI, pass the test-only policy, planner, and exact pre-authorized
+scope explicitly:
+
+```text
+python -m agent_core.flow_cli create --input "Run a controlled non-destructive assessment of 192.168.240.128" --scope 192.168.240.128 --execution-policy tests/fixtures/policies/docker_nmap_live.yaml --planner single_host_nmap --db outputs/live-flow.sqlite
+```
+
+When the Agent intent step is also enabled for a controlled run, pass a
+separate Agent policy and the name of an environment variable whose value is
+issued into the process-local SecretBroker. The value is never stored in Flow
+state or the policy file:
+
+```text
+python -m agent_core.flow_cli create --input "对 192.168.240.128 执行非破坏性、test-only 的单主机暴露检查" --scope 192.168.240.128 --execution-policy tests/fixtures/policies/docker_nmap_live.yaml --agent-policy outputs/agent-live-policy.yaml --agent-secret-env XUANJIPT_AGENT_SECRET --planner single_host_nmap_replan --db outputs/live-flow.sqlite
+```
+
+`outputs/agent-live-policy.yaml` must be a separately supplied, test-only Agent
+policy. The checked-in `tests/fixtures/policies/agent_cli_test.yaml` is only a
+fixture contract and must not be used as a real transport endpoint. A real
+Agent policy requires an HTTPS endpoint, expected peer, and explicit egress
+allowlist; Browser/Search/Provider traffic remains prohibited.
+The real-Agent CLI acceptance test has completed with a separately supplied
+HTTPS endpoint, explicit expected peer, SecretBroker environment variable, and
+exact VM acknowledgement. The test-only policy permits only that endpoint and
+peer; the checked-in defaults remain disabled.
+
+This gate covers one real low-risk Nmap Action, Evidence, structured
+Blackboard facts, report generation, lease release, and sandbox cleanup. It
+does not enable unsupported follow-up Operators, provider traffic, credentials,
+exploitation, or production execution.
+
+Production remains blocked: the development image lacks final registry release
+approval and a verified signature, and there is no named release owner, named
+rollback owner, or complete rollback bundle. The vulnerability gate is also
+not approved (`0 Critical, 1 High, 1 Medium`).
 
 ## Local MVP Runner
 
@@ -284,29 +343,63 @@ and only parsed port/service facts reach TargetBlackboard. Docker stdout and
 stderr remain backend data and are not copied into Blackboard facts or traces.
 
 The Docker SDK is imported lazily. The default policy remains disabled and does
-not contact a Docker daemon. To prepare an environment, install the runtime
-dependencies and then explicitly enable the container backend:
+not contact a Docker daemon. On Windows, Docker Desktop uses its private WSL 2
+distribution; no user Linux distribution is required. Prepare the host and
+Python runtime with:
 
 ```text
+wsl --install --no-distribution --web-download
+docker desktop start
+docker version
 python -m pip install -r requirements-runtime.txt
 ```
 
-```yaml
-container:
-  enabled: true
-  image: your-registry/xuanji-tools@sha256:<approved-digest>
-  enabled_tools:
-    - file
-    - strings
-    - nmap
+The current non-root Kali development image was built twice without cache from
+the repository-owned offline package bundle. Both builds produced the same
+immutable local identity:
+
+```text
+xuanjipt-tools@sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8
 ```
+
+Regenerate the Kali SBOM, Grype report, complete package inventory, v2 manifest,
+and disabled development policy from that reproducibility checkpoint:
+
+```text
+python scripts/manage_tool_image.py generate-evidence --reproducibility outputs/tool-image/kali-local-reproducibility.json --build-definition docker/tools/build-definition.json --lock docker/tools/kali-tool-versions.lock --policy knowledge_base/policies/execution_policy.yaml --sbom knowledge_base/tools/tool-image.cdx.json --scan knowledge_base/tools/tool-image.grype.json --packages knowledge_base/tools/tool-image.packages.json --manifest docker/tools/image-policy.json --development-policy outputs/tool-image/development-execution-policy.yaml
+```
+
+Verify the complete manifest, lock, image, package inventory, executable, SBOM,
+scan, and disabled-policy relationship:
+
+```text
+python scripts/verify_tool_image.py --policy knowledge_base/policies/execution_policy.yaml --manifest docker/tools/image-policy.json --allow-disabled-development
+```
+
+The runtime and verifier never pull implicitly. The checked-in policy carries
+the verified local development identity and manifest path but remains disabled
+with zero enabled capabilities. Evidence generation also writes a temporary
+policy below `outputs/tool-image/`; it sets `allow_preproduction: true` solely
+for disabled development verification and still enables no backend or tool.
 
 The runtime creates one labeled container and named work volume per Flow, uses
 structured `docker exec` calls without TTY, drops capabilities before adding the
 selected profile allowance, applies CPU/memory/PID limits, and rejects host
 network mode. It never mounts the Docker socket or repository root. The bundled
-tag in the disabled default policy is for compatibility discovery only; pin an
-approved image digest before enabling real execution.
+definition pins its Kali base digest and runs as `65532:65532`; pin the
+verified output digest before any local execution. Artifact archives are owned
+by the same non-root UID/GID with mode `0600`.
+
+The 2026-08-03 live smoke verified one reusable Flow sandbox, a read-only root
+filesystem, non-root execution, digest-checked artifact upload, and successful
+structured outputs from `file`, `strings`, and `nmap`. The smoke policy was
+temporary; all checked-in real capabilities remain disabled.
+
+The current image is development-approved only. Its Grype report contains no
+Critical match, one High match, and one Medium match, so production approval,
+registry publication, and signing remain blocked. Build, verification,
+scanning, signing, rotation, and rollback details
+are recorded in `docs/开发文档/tool_image_operations.md`.
 
 Raw terminal, detached commands, browser/search services, exploitation tools,
 and state-changing adapters are not enabled in this phase.

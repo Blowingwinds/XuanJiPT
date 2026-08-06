@@ -5,6 +5,8 @@ pytest-cache-files-*/
 .agents/
 .codex/
 outputs/
+# Generated local Kali package bundle; retained locally for offline Docker builds.
+/docker/tools/kali-package-bundle/
 .venv/
 venv/
 dist/

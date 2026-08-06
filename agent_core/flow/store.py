@@ -29,7 +29,7 @@ from .models import (
 )
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 SCHEMA_SQL = """
@@ -151,6 +151,40 @@ CREATE TABLE IF NOT EXISTS flow_events (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS tool_calls (
+    tool_call_id TEXT PRIMARY KEY,
+    flow_id TEXT NOT NULL REFERENCES flows(id) ON DELETE CASCADE,
+    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    action_id TEXT NOT NULL,
+    tool_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    truth_version INTEGER NOT NULL,
+    lease_id TEXT NOT NULL,
+    fencing_token INTEGER NOT NULL,
+    summary_json TEXT NOT NULL,
+    evidence_refs_json TEXT NOT NULL,
+    sequence INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tool_call_transitions (
+    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+    tool_call_id TEXT NOT NULL REFERENCES tool_calls(tool_call_id) ON DELETE CASCADE,
+    flow_id TEXT NOT NULL REFERENCES flows(id) ON DELETE CASCADE,
+    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    action_id TEXT NOT NULL,
+    tool_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    truth_version INTEGER NOT NULL,
+    lease_id TEXT NOT NULL,
+    fencing_token INTEGER NOT NULL,
+    summary_json TEXT NOT NULL,
+    evidence_refs_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(tool_call_id, status)
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS uq_flow_inputs_idempotency
     ON flow_inputs(flow_id, idempotency_key);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_thread_id ON tasks(thread_id);
@@ -166,6 +200,8 @@ CREATE INDEX IF NOT EXISTS idx_flow_events_flow_sequence
     ON flow_events(flow_id, sequence);
 CREATE INDEX IF NOT EXISTS idx_flow_events_task_sequence
     ON flow_events(task_id, sequence);
+CREATE INDEX IF NOT EXISTS idx_tool_call_transitions_flow_sequence
+    ON tool_call_transitions(flow_id, sequence);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_pending_approval_per_task
     ON approval_requests(task_id) WHERE status = 'pending';
 """
@@ -188,6 +224,9 @@ class FlowStore:
         self.connection.execute("PRAGMA busy_timeout=5000")
         self.connection.execute("PRAGMA journal_mode=WAL")
         self._migrate()
+        from ..execution.tool_call_store import ToolCallStore
+
+        self.tool_calls = ToolCallStore(self)
 
     def _migrate(self) -> None:
         with self._lock:
@@ -296,6 +335,7 @@ class UnitOfWork:
         self.approvals = ApprovalRepository(self)
         self.memory = MemoryRepository(self)
         self.events = EventRepository(self)
+        self.tool_calls = store.tool_calls
         self.committed_events: tuple[FlowEvent, ...] = ()
         self._pending_events: list[FlowEvent] = []
         self._entered = False
@@ -541,7 +581,11 @@ class InputRepository(Repository[FlowInput]):
     def list_for_flow(self, flow_id: str) -> list[FlowInput]:
         self.uow.ensure_active()
         rows = self.connection.execute(
-            "SELECT * FROM flow_inputs WHERE flow_id=? ORDER BY created_at, id",
+            """
+            SELECT * FROM flow_inputs
+            WHERE flow_id=?
+            ORDER BY created_at, queue_sequence, id
+            """,
             (flow_id,),
         ).fetchall()
         return [_input_from_row(row) for row in rows]

@@ -22,7 +22,7 @@ from knowledge_base.loaders import load_yaml
 from reviewers.dag_validator import validate_ptt_dag
 
 
-FIRST_LAYER_SYSTEM_PROMPT_PATH = "prompts/第一层系统提示词.md"
+FIRST_LAYER_SYSTEM_PROMPT_PATH = "prompts/agents/intent_agent_prompt.md"
 AgentSend = Callable[[dict[str, str]], str]
 
 
@@ -68,7 +68,7 @@ class FirstLayerChatSession:
 
 
 def load_first_layer_system_prompt() -> str:
-    return Path("prompts/第一层系统提示词.md").read_text(encoding="utf-8")
+    return Path(FIRST_LAYER_SYSTEM_PROMPT_PATH).read_text(encoding="utf-8")
 
 
 def _unconfigured_agent_send(message: dict[str, str]) -> str:

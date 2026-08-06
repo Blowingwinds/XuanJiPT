@@ -28,6 +28,7 @@ class InvocationSpec:
     truth_version: int | None = None
     fencing_token: int | None = None
     authorized_scope: tuple[str, ...] = ()
+    egress_targets: tuple[str, ...] = ()
     cwd: str = "/work"
     timeout_seconds: float = 30.0
     output_limit_bytes: int = 1_048_576
@@ -58,6 +59,13 @@ class InvocationSpec:
                 if str(value).strip()
             )
         )
+        egress_targets = tuple(
+            dict.fromkeys(
+                str(value).strip()
+                for value in self.egress_targets
+                if str(value).strip()
+            )
+        )
         environment = {
             str(name): str(value) for name, value in dict(self.environment).items()
         }
@@ -67,6 +75,7 @@ class InvocationSpec:
             raise ValueError("environment contains an invalid value")
         object.__setattr__(self, "argv", normalized_argv)
         object.__setattr__(self, "authorized_scope", authorized_scope)
+        object.__setattr__(self, "egress_targets", egress_targets)
         object.__setattr__(self, "environment", MappingProxyType(environment))
 
 

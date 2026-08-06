@@ -51,10 +51,7 @@ capability_routing:
   backends:
     docker_flow:
       enabled: false
-      capabilities:
-        - file
-        - strings
-        - nmap
+      capabilities: []
     service:
       enabled: false
       capabilities: []
@@ -65,13 +62,26 @@ capability_routing:
       enabled: false
       capabilities: []
 
+egress:
+  enabled: false
+  required_for_network_tools: true
+  allowed_schemes: [tcp]
+  allow_proxy: false
+  allow_subdomains: false
+  require_stable_dns: true
+  require_peer_match: true
+  deny_private: true
+  allow_private_addresses: []
+  allowed_urls: []
+
 container:
   enabled: false
-  image: vxcontrol/kali-linux:latest
-  enabled_tools:
-    - file
-    - strings
-    - nmap
+  image: xuanjipt-tools@sha256:0493fe88319aa33b369d9cd6530b745679069ffdb07e6243ef8b1753ae9a6aa8
+  image_manifest: docker/tools/image-policy.json
+  pull_policy: never
+  required_image_label: io.xuanjipt.tool-image=true
+  require_non_root: true
+  enabled_tools: []
   sandbox_profile: network_read
   network_mode: bridge
   memory_limit: 1g

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from .operator_library import AtomicActionDefinition
+from .tool_call_store import ToolCallStatus
 from tool_library.atomic_adapter import AtomicAdapterRegistry
 from tool_library.backend_router import BackendRouter
 from tool_library.backends.base import ExecutionBackend
@@ -21,6 +22,8 @@ class BackendAtomicActionRunner:
         backend: ExecutionBackend | None = None,
         backend_router: BackendRouter | None = None,
         evidence_store: Any | None = None,
+        flow_store: Any | None = None,
+        event_sink: Any | None = None,
         default_context: dict[str, Any] | None = None,
     ) -> None:
         if (backend is None) == (backend_router is None):
@@ -29,6 +32,8 @@ class BackendAtomicActionRunner:
         self.backend = backend
         self.backend_router = backend_router
         self.evidence_store = evidence_store
+        self.flow_store = flow_store
+        self.event_sink = event_sink
         self.default_context = dict(default_context or {})
 
     def run(
@@ -99,21 +104,94 @@ class BackendAtomicActionRunner:
                 error_code=health.error_code or "tool_unavailable",
                 error_message=health.error_message,
             )
+        tool_call_id = ""
+        if self.flow_store is not None:
+            try:
+                tool_call_id = self._tool_call_id(action, spec, execution_context)
+                self._record_tool_transition(
+                    action,
+                    spec,
+                    tool_call_id,
+                    ToolCallStatus.QUEUED,
+                    summary={"tool_id": action.tool_id, "backend_id": backend.backend_id},
+                )
+                self._record_tool_transition(
+                    action,
+                    spec,
+                    tool_call_id,
+                    ToolCallStatus.STARTED,
+                    summary={"tool_id": action.tool_id, "backend_id": backend.backend_id},
+                )
+            except (TypeError, ValueError) as exc:
+                return AtomicActionResult(
+                    status="rejected",
+                    error_code="tool_call_audit_identity_invalid",
+                    error_message=str(exc),
+                )
 
-        backend_result = backend.execute(spec)
+        try:
+            backend_result = backend.execute(spec)
+        except Exception as exc:
+            if tool_call_id:
+                self._record_tool_transition(
+                    action,
+                    spec,
+                    tool_call_id,
+                    ToolCallStatus.FAILED,
+                    summary={"status": "failed", "error_type": type(exc).__name__},
+                )
+            return AtomicActionResult(
+                status="failed",
+                error_code="backend_execution_failed",
+                error_message=type(exc).__name__,
+            )
         try:
             evidence_refs = self._persist_backend_streams(
                 backend_result,
                 execution_context,
             )
         except (OSError, RuntimeError, TypeError, ValueError) as exc:
+            if tool_call_id:
+                self._record_tool_transition(
+                    action,
+                    spec,
+                    tool_call_id,
+                    ToolCallStatus.FAILED,
+                    summary={"status": "failed", "error_code": "evidence_persistence_failed"},
+                )
             return AtomicActionResult(
                 status="failed",
                 error_code="evidence_persistence_failed",
                 error_message=str(exc),
             )
-        parsed = adapter.parse(backend_result, normalized)
-        return replace(
+        if tool_call_id and evidence_refs:
+            self._record_tool_transition(
+                action,
+                spec,
+                tool_call_id,
+                ToolCallStatus.OUTPUT_AVAILABLE,
+                summary={"stream_count": len(evidence_refs)},
+                evidence_refs=evidence_refs,
+            )
+        try:
+            parsed = adapter.parse(backend_result, normalized)
+        except Exception as exc:
+            if tool_call_id:
+                self._record_tool_transition(
+                    action,
+                    spec,
+                    tool_call_id,
+                    ToolCallStatus.FAILED,
+                    summary={"status": "failed", "error_type": type(exc).__name__},
+                    evidence_refs=evidence_refs,
+                )
+            return AtomicActionResult(
+                status="failed",
+                error_code="adapter_parse_failed",
+                error_message=type(exc).__name__,
+                evidence_refs=evidence_refs,
+            )
+        result = replace(
             parsed,
             evidence_refs=list(
                 dict.fromkeys([*parsed.evidence_refs, *evidence_refs])
@@ -128,6 +206,72 @@ class BackendAtomicActionRunner:
                 ),
             },
         )
+        if tool_call_id:
+            terminal = (
+                ToolCallStatus.COMPLETED
+                if result.status == "success"
+                else ToolCallStatus.CANCELLED
+                if result.status == "cancelled"
+                else ToolCallStatus.FAILED
+            )
+            self._record_tool_transition(
+                action,
+                spec,
+                tool_call_id,
+                terminal,
+                summary={"status": result.status, "error_code": result.error_code},
+                evidence_refs=result.evidence_refs,
+            )
+        return result
+
+    def _tool_call_id(
+        self,
+        action: AtomicActionDefinition,
+        spec: Any,
+        context: dict[str, Any],
+    ) -> str:
+        values = (
+            spec.flow_id,
+            spec.task_id,
+            spec.action_id,
+            str(context.get("lease_id") or spec.lease_id),
+        )
+        if not all(str(value).strip() for value in values):
+            raise ValueError("tool-call audit requires Flow, Task, Action, and lease identity")
+        if spec.truth_version is None or spec.fencing_token is None:
+            raise ValueError("tool-call audit requires truth and fencing identity")
+        return str(
+            context.get("tool_call_id")
+            or f"tool-call:{spec.flow_id}:{spec.task_id}:{spec.action_id}:{action.atomic_action_id}:{spec.lease_id}"
+        )
+
+    def _record_tool_transition(
+        self,
+        action: AtomicActionDefinition,
+        spec: Any,
+        tool_call_id: str,
+        status: ToolCallStatus,
+        *,
+        summary: dict[str, Any],
+        evidence_refs: Any = (),
+    ) -> None:
+        with self.flow_store.unit_of_work() as uow:
+            self.flow_store.tool_calls.transition(
+                uow,
+                flow_id=spec.flow_id,
+                task_id=spec.task_id,
+                action_id=spec.action_id,
+                tool_call_id=tool_call_id,
+                tool_id=action.tool_id,
+                next_status=status,
+                truth_version=int(spec.truth_version),
+                lease_id=spec.lease_id,
+                fencing_token=int(spec.fencing_token),
+                summary=summary,
+                evidence_refs=evidence_refs,
+            )
+        if self.event_sink is not None:
+            self.event_sink.publish_committed(uow)
 
     def _persist_backend_streams(
         self,

@@ -276,6 +276,7 @@ def test_persisted_job_backend_enqueues_complete_execution_identity(
     job = store.get(result.backend_trace["job_id"])
 
     assert result.status == "queued"
+    assert result.backend_trace["tool_call_id"] == job.job_id
     assert (job.flow_id, job.task_id, job.action_id) == (
         "flow-001",
         "task-001",

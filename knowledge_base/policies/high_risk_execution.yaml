@@ -1,0 +1,28 @@
+policy_id: default_high_risk_execution_policy
+version: "1.0"
+description: Denial-first contract for capabilities excluded from preproduction.
+
+enabled: false
+capabilities: []
+one_shot: true
+allow_pty: false
+allow_stdin: false
+allow_shell: false
+allow_listener: false
+allow_host_mounts: false
+allow_arbitrary_executable: false
+require_current_approval: true
+require_current_truth_version: true
+require_exclusive_lease: true
+require_current_fencing_token: true
+require_exact_authorized_target: true
+require_secret_broker: true
+require_egress_policy: true
+
+limits:
+  max_concurrency: 1
+  timeout_seconds: 30
+  output_limit_bytes: 1048576
+  scratch_limit_bytes: 67108864
+
+production_enabled: false

@@ -3,7 +3,11 @@ from __future__ import annotations
 import pytest
 
 from agent_core.chat import InferredIntent, build_request_from_message
-from agent_core.mvp_runner import MissingScopeError, build_local_stage1_ptt_plan
+from agent_core.mvp_runner import (
+    MissingScopeError,
+    build_local_stage1_ptt_plan,
+    build_single_host_nmap_stage1_plan,
+)
 from agent_core.stage2_contract import accept_stage1_ptt_plan
 
 
@@ -78,4 +82,25 @@ def test_valid_explicit_scope_preserves_existing_route() -> None:
     )
 
     assert plan["ptt_tree"]["route_id"] == "route_basic_exposure_assessment"
+    assert accept_stage1_ptt_plan(plan)["validation_valid"] is True
+
+
+def test_single_host_nmap_plan_contains_only_real_port_scan() -> None:
+    plan = build_single_host_nmap_stage1_plan(
+        {
+            "goal": "Run a non-destructive scan of 192.168.240.128",
+            "intent": "basic_security_assessment",
+            "scope": ["192.168.240.128"],
+            "constraints": {"non_destructive": True, "max_risk_level": "medium"},
+        }
+    )
+
+    actions = [
+        action
+        for tactic in plan["ptt_tree"]["tactics"]
+        for technique in tactic["techniques"]
+        for action in technique["actions"]
+    ]
+    assert [action["operator_id"] for action in actions] == ["op_port_scan"]
+    assert [action["target"] for action in actions] == ["192.168.240.128"]
     assert accept_stage1_ptt_plan(plan)["validation_valid"] is True
